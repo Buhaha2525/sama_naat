@@ -1,0 +1,83 @@
+# Développement :  docker compose up --build
+# Production :     docker compose --profile production up -d --build
+name: sama-naat
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tontine
+      POSTGRES_DB: tontine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copiez .env.example vers .env}
+      TZ: UTC
+    volumes:
+      - donnees:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${PORT_POSTGRES:-5433}:5432"
+    healthcheck:
+      # -h 127.0.0.1 : pendant sa première initialisation, postgres n'écoute pas encore en TCP.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tontine", "-d", "tontine"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrations:
+    build: &serveur
+      context: serveur
+      args:
+        VERSION: ${VERSION:-dev}
+    command: ["migrer"]
+    environment: &env_api
+      DATABASE_URL: postgres://tontine:${POSTGRES_PASSWORD}@postgres:5432/tontine?sslmode=disable
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: *serveur
+    restart: unless-stopped
+    environment: *env_api
+    ports:
+      - "127.0.0.1:${PORT_API:-8080}:8080"
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
+  # HTTPS automatique devant l'API.
+  caddy:
+    profiles: [production]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAINE:-localhost}", "--to", "api:8080"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificats:/data
+    depends_on:
+      - api
+
+  sauvegardes:
+    profiles: [production]
+    build: deploiement/sauvegardes
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: tontine
+      PGDATABASE: tontine
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      CLE_PUBLIQUE: ${CLE_PUBLIQUE_SAUVEGARDES:-}
+      HEURE_UTC: ${HEURE_SAUVEGARDE_UTC:-02}
+      JOURS_GARDES: ${JOURS_SAUVEGARDES:-30}
+    volumes:
+      - ${DOSSIER_SAUVEGARDES:-./sauvegardes}:/sauvegardes
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  donnees:
+  certificats:

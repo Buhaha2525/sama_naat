@@ -1,0 +1,20 @@
+# Secrets : seul .env.example est suivi
+.env
+*.key
+*.age
+key.properties
+*.jks
+*.keystore
+
+# Machines et éditeurs
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Résultats de compilation
+serveur/bin/
+*.out
+
+# Sauvegardes chiffrées locales
+/sauvegardes/
