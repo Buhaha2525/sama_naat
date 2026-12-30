@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Visage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg role="img" aria-label="{{q}}" viewBox="0 0 100 100" width="{{s}}" height="{{s}}" style="display: block; flex: none; border-radius: 50%">
+<rect width="100" height="100" fill="{{fond}}"></rect>
+<path d="M8 104c2-26 20-32 42-32s40 6 42 32z" fill="{{tissu}}"></path>
+<path d="M36 74c4 12 24 12 28 0l-4-4H40z" fill="{{peau2}}"></path>
+<path d="M41 58h18v18c-4 6-14 6-18 0z" fill="{{peau2}}"></path>
+<ellipse cx="50" cy="46" rx="21" ry="25" fill="{{peau}}"></ellipse>
+<ellipse cx="28.500" cy="48" rx="4" ry="6" fill="{{peau}}"></ellipse><ellipse cx="71.500" cy="48" rx="4" ry="6" fill="{{peau}}"></ellipse>
+<path d="{{coiffe}}" fill="{{tete}}"></path>
+<path d="{{pli}}" fill="none" stroke="{{fond}}" stroke-width="2.500" stroke-linecap="round"></path>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"q": {"editor": "text", "default": "Awa"}, "$preview": {"width": 100, "height": 100}}'>
+const N='Awa,Mariama,Moussa,Coumba,Ibrahima,Aminata,Ousmane,Rokhaya,Sokhna,Cheikh,Bineta,Modou,Astou,Ndeye,Pape,Adama,Dieynaba,Seynabou,Lamine,Yacine,Fatou,Khady'.split(',');
+const H='Moussa,Ibrahima,Ousmane,Cheikh,Modou,Pape,Adama,Lamine'.split(',');
+const F=['#D5DDE6','#DCE3DE','#E2DDD8','#D8DBE6','#DFE3E6'], T=['#6E3B4C','#16365C','#2F5D62','#8A5A3C','#4A4668','#1E6B45'], P=[['#8A5232','#6E3E24'],['#6B3D26','#522C1A'],['#A3673F','#83502F'],['#54301F','#3F2215']];
+const K={Fatou:['#DCE3DE','#1E6B45','#1E6B45'],Khady:['#E2DDD8','#4A4668','#4A4668'],Awa:['#D5DDE6','#6E3B4C','#6E3B4C']};
+class Component extends DCLogic{
+renderVals(){
+const q=this.props.q??'Awa', i=Math.max(0,N.indexOf(q)), h=H.includes(q), k=K[q]||[F[i%5],T[(i*5+1)%6],T[(i*5+1)%6]], p=P[(i*3)%4];
+return {q,s:this.props.s??100,fond:k[0],tissu:k[1],tete:h?(i%2?'#22130D':'#FFFFFF'):k[2],peau:p[0],peau2:p[1],
+coiffe:h?(i%2?'M28 44c-3-30 47-30 44 0-3-10-9-13-22-13s-19 3-22 13z':'M29 34c0-6 1-17 5-18q16-5 32 0c4 1 5 12 5 18q-21-6-42 0z'):'M27 45C14 8 58 4 66 14c10-14 28-2 14 10-3 3-6 4-7 6 1 5 1 10 0 15-7-12-39-12-46 0z',
+pli:h?'M0 0':'M34 28q14-12 32-12M40 32q14-6 28-4', };
+}}
+</script>
+</body>
+</html>

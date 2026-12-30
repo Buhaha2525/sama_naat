@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Billet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg role="img" aria-label="{{v}} francs" viewBox="{{vb}}" width="{{s}}" height="{{h}}" style="display: block; flex: none">
+<sc-if value="{{billet}}" hint-placeholder-val="{{ true }}"><g>
+<rect x="1" y="1" width="118" height="62" rx="5" fill="{{f}}" stroke="#FFFFFF" stroke-width="2"></rect>
+<rect x="7" y="7" width="106" height="50" rx="2" fill="{{clair}}"></rect>
+<circle cx="97" cy="32" r="11" fill="none" stroke="{{f}}" stroke-width="2.500"></circle><circle cx="97" cy="32" r="5" fill="{{f}}"></circle>
+<text x="12" y="39" font-family="Figtree, sans-serif" font-weight="700" font-size="{{fs}}" fill="{{f}}">{{t}}</text>
+</g></sc-if>
+<sc-if value="{{piece}}" hint-placeholder-val="{{ false }}"><g>
+<circle cx="32" cy="32" r="30" fill="#8F969E"></circle><circle cx="32" cy="32" r="21" fill="#E3B23C"></circle>
+<text x="32" y="39" text-anchor="middle" font-family="Figtree, sans-serif" font-weight="700" font-size="19" fill="#3A2A05">{{t}}</text>
+</g></sc-if>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"v": {"editor": "int", "default": 5000}, "$preview": {"width": 120, "height": 64}}'>
+const C={10000:['#5B2A86','#EADDF5'],5000:['#1F7A3D','#D8F0DE'],2000:['#2458A6','#D8E6FA'],1000:['#B3372B','#FBDDD6']};
+class Component extends DCLogic{
+renderVals(){
+const v=Number(this.props.v??5000), s=Number(this.props.s??120), c=C[v], b=!!c, t=v>=1000?(v/1000)+' 000':String(v);
+return {v,t,billet:b,piece:!b,s:b?s:Math.round(s*64/120),h:Math.round(s*64/120),vb:b?'0 0 120 64':'0 0 64 64',f:c?c[0]:'#000',clair:c?c[1]:'#fff',fs:v===10000?21:24};
+}}
+</script>
+</body>
+</html>

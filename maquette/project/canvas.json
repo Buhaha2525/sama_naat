@@ -1,0 +1,747 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-28T21:15:00Z"
+ },
+ "title": "Maquette application tontine",
+ "launch": {
+  "view": "canvas",
+  "page": "ecrans"
+ },
+ "pages": [
+  {
+   "id": "ecrans",
+   "name": "Écrans"
+  },
+  {
+   "id": "admin",
+   "name": "Administration web"
+  },
+  {
+   "id": "elements",
+   "name": "Éléments"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Maquette cliquable",
+   "is_interactive": true,
+   "page": "ecrans"
+  },
+  "Ecran-langue.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Bienvenue et langue",
+   "page": "ecrans"
+  },
+  "Ecran-tel.dc.html": {
+   "x": 470,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Connexion",
+   "page": "ecrans"
+  },
+  "Ecran-otp.dc.html": {
+   "x": 940,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Code de vérification",
+   "page": "ecrans"
+  },
+  "Ecran-qr.dc.html": {
+   "x": 1410,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "QR code du gérant",
+   "page": "ecrans"
+  },
+  "Ecran-identite.dc.html": {
+   "x": 1880,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Vérifier son identité",
+   "page": "ecrans"
+  },
+  "Ecran-membre.dc.html": {
+   "x": 0,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Accueil membre",
+   "page": "ecrans"
+  },
+  "Ecran-suivi.dc.html": {
+   "x": 470,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Qui a payé ?",
+   "page": "ecrans"
+  },
+  "Ecran-payer.dc.html": {
+   "x": 940,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Payer",
+   "page": "ecrans"
+  },
+  "Ecran-attente.dc.html": {
+   "x": 1410,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Remettre le paiement",
+   "page": "ecrans"
+  },
+  "Ecran-confirmer.dc.html": {
+   "x": 1880,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Confirmer le paiement",
+   "page": "ecrans"
+  },
+  "Ecran-recu.dc.html": {
+   "x": 2350,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Reçu",
+   "page": "ecrans"
+  },
+  "Ecran-conteste.dc.html": {
+   "x": 2820,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Paiement contesté",
+   "page": "ecrans"
+  },
+  "Ecran-tour.dc.html": {
+   "x": 3290,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Mon tour",
+   "page": "ecrans"
+  },
+  "Ecran-benef.dc.html": {
+   "x": 3760,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Bénéficiaires",
+   "page": "ecrans"
+  },
+  "Ecran-histo.dc.html": {
+   "x": 4230,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Cotisations et paiements",
+   "page": "ecrans"
+  },
+  "Ecran-participations.dc.html": {
+   "x": 4700,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Mes tontines",
+   "page": "ecrans"
+  },
+  "Ecran-contact.dc.html": {
+   "x": 5170,
+   "y": 2544,
+   "w": 390,
+   "h": 844,
+   "title": "Contact",
+   "page": "ecrans"
+  },
+  "Ecran-tresorier.dc.html": {
+   "x": 0,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Accueil trésorière",
+   "page": "ecrans"
+  },
+  "Ecran-encaisser.dc.html": {
+   "x": 470,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Encaisser",
+   "page": "ecrans"
+  },
+  "Ecran-saisie.dc.html": {
+   "x": 940,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Nouveau paiement",
+   "page": "ecrans"
+  },
+  "Ecran-verif.dc.html": {
+   "x": 1410,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Vérifier le paiement",
+   "page": "ecrans"
+  },
+  "Ecran-doigt.dc.html": {
+   "x": 1880,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Empreinte",
+   "page": "ecrans"
+  },
+  "Ecran-note.dc.html": {
+   "x": 2350,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Paiement enregistré",
+   "page": "ecrans"
+  },
+  "Ecran-remises.dc.html": {
+   "x": 2820,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Remettre l’argent",
+   "page": "ecrans"
+  },
+  "Ecran-remise.dc.html": {
+   "x": 3290,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Remise d’argent",
+   "page": "ecrans"
+  },
+  "Ecran-caisse.dc.html": {
+   "x": 3760,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Compter la caisse",
+   "page": "ecrans"
+  },
+  "Ecran-sync.dc.html": {
+   "x": 4230,
+   "y": 3788,
+   "w": 390,
+   "h": 844,
+   "title": "Opérations et envoi",
+   "page": "ecrans"
+  },
+  "Ecran-responsable.dc.html": {
+   "x": 0,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Accueil gérante",
+   "page": "ecrans"
+  },
+  "Ecran-maPart.dc.html": {
+   "x": 470,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Ma participation",
+   "page": "ecrans"
+  },
+  "Ecran-suiviG.dc.html": {
+   "x": 940,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Qui a payé ? (gérante)",
+   "page": "ecrans"
+  },
+  "Ecran-membres.dc.html": {
+   "x": 1410,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Membres",
+   "page": "ecrans"
+  },
+  "Ecran-fiche.dc.html": {
+   "x": 1880,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Fiche membre",
+   "page": "ecrans"
+  },
+  "Ecran-ajout.dc.html": {
+   "x": 2350,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Nouveau membre",
+   "page": "ecrans"
+  },
+  "Ecran-tours.dc.html": {
+   "x": 2820,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Tours",
+   "page": "ecrans"
+  },
+  "Ecran-partage.dc.html": {
+   "x": 3290,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Répartition",
+   "page": "ecrans"
+  },
+  "Ecran-part.dc.html": {
+   "x": 3760,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Montant à attribuer",
+   "page": "ecrans"
+  },
+  "Ecran-relire.dc.html": {
+   "x": 4230,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Vérifier la répartition",
+   "page": "ecrans"
+  },
+  "Ecran-valide.dc.html": {
+   "x": 4700,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Répartition validée",
+   "page": "ecrans"
+  },
+  "Ecran-rapports.dc.html": {
+   "x": 5170,
+   "y": 5032,
+   "w": 390,
+   "h": 844,
+   "title": "Rapports",
+   "page": "ecrans"
+  },
+  "Ecran-responsableL.dc.html": {
+   "x": 0,
+   "y": 6276,
+   "w": 390,
+   "h": 844,
+   "title": "Alerte sur l’accueil",
+   "page": "ecrans"
+  },
+  "Ecran-litige.dc.html": {
+   "x": 470,
+   "y": 6276,
+   "w": 390,
+   "h": 844,
+   "title": "Écouter et décider",
+   "page": "ecrans"
+  },
+  "Ecran-litMotif.dc.html": {
+   "x": 940,
+   "y": 6276,
+   "w": 390,
+   "h": 844,
+   "title": "Garder, avec un motif",
+   "page": "ecrans"
+  },
+  "Ecran-litMotifA.dc.html": {
+   "x": 1410,
+   "y": 6276,
+   "w": 390,
+   "h": 844,
+   "title": "Annuler, avec un motif",
+   "page": "ecrans"
+  },
+  "Ecran-litOK.dc.html": {
+   "x": 1880,
+   "y": 6276,
+   "w": 390,
+   "h": 844,
+   "title": "Décision enregistrée",
+   "page": "ecrans"
+  },
+  "Ecran-avisM.dc.html": {
+   "x": 2350,
+   "y": 6276,
+   "w": 390,
+   "h": 844,
+   "title": "Message au membre",
+   "page": "ecrans"
+  },
+  "Ecran-avisT.dc.html": {
+   "x": 2820,
+   "y": 6276,
+   "w": 390,
+   "h": 844,
+   "title": "Message à la trésorière",
+   "page": "ecrans"
+  },
+  "Ecran-tontines.dc.html": {
+   "x": 0,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Choisir sa tontine et son rôle",
+   "page": "ecrans"
+  },
+  "Ecran-autre.dc.html": {
+   "x": 470,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Simple membre ailleurs",
+   "page": "ecrans"
+  },
+  "Ecran-epargne.dc.html": {
+   "x": 940,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Épargne (membre)",
+   "page": "ecrans"
+  },
+  "Ecran-epargneG.dc.html": {
+   "x": 1410,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Épargne (gérante)",
+   "page": "ecrans"
+  },
+  "Ecran-partageFin.dc.html": {
+   "x": 1880,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Jour du partage",
+   "page": "ecrans"
+  },
+  "Ecran-regles.dc.html": {
+   "x": 2350,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Règles et historique",
+   "page": "ecrans"
+  },
+  "Ecran-c0.dc.html": {
+   "x": 0,
+   "y": 8764,
+   "w": 390,
+   "h": 844,
+   "title": "Type de tontine",
+   "page": "ecrans"
+  },
+  "Ecran-c1.dc.html": {
+   "x": 470,
+   "y": 8764,
+   "w": 390,
+   "h": 844,
+   "title": "Nom et image",
+   "page": "ecrans"
+  },
+  "Ecran-c2.dc.html": {
+   "x": 940,
+   "y": 8764,
+   "w": 390,
+   "h": 844,
+   "title": "Cotisation",
+   "page": "ecrans"
+  },
+  "Ecran-cd.dc.html": {
+   "x": 1410,
+   "y": 8764,
+   "w": 390,
+   "h": 844,
+   "title": "Durée de l’épargne",
+   "page": "ecrans"
+  },
+  "Ecran-c3.dc.html": {
+   "x": 1880,
+   "y": 8764,
+   "w": 390,
+   "h": 844,
+   "title": "Membres",
+   "page": "ecrans"
+  },
+  "Ecran-c4.dc.html": {
+   "x": 2350,
+   "y": 8764,
+   "w": 390,
+   "h": 844,
+   "title": "Résumé",
+   "page": "ecrans"
+  },
+  "Icone.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 48,
+   "h": 48,
+   "title": "Icone",
+   "page": "elements"
+  },
+  "Visage.dc.html": {
+   "x": 220,
+   "y": 0,
+   "w": 100,
+   "h": 100,
+   "title": "Visage",
+   "page": "elements"
+  },
+  "Billet.dc.html": {
+   "x": 440,
+   "y": 0,
+   "w": 120,
+   "h": 64,
+   "title": "Billet",
+   "page": "elements"
+  },
+  "Admin.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "Administration (cliquable)",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Admin-resp.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "Gérants",
+   "page": "admin",
+   "expand": "fill"
+  },
+  "Admin-fiche.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "Fiche d’un gérant",
+   "page": "admin",
+   "expand": "fill"
+  },
+  "Admin-tont.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1280,
+   "h": 900,
+   "title": "Tontines",
+   "page": "admin",
+   "expand": "fill"
+  },
+  "Admin-recl.dc.html": {
+   "x": 1360,
+   "y": 1020,
+   "w": 1280,
+   "h": 900,
+   "title": "Réclamations",
+   "page": "admin",
+   "expand": "fill"
+  },
+  "Admin-journal.dc.html": {
+   "x": 2720,
+   "y": 1020,
+   "w": 1280,
+   "h": 900,
+   "title": "Journal des opérations",
+   "page": "admin",
+   "expand": "fill"
+  },
+  "Admin-regl.dc.html": {
+   "x": 0,
+   "y": 2040,
+   "w": 1280,
+   "h": 900,
+   "title": "Paramètres",
+   "page": "admin",
+   "expand": "fill"
+  },
+  "Admin-form.dc.html": {
+   "x": 1360,
+   "y": 2040,
+   "w": 1280,
+   "h": 900,
+   "title": "Nouveau gérant",
+   "page": "admin",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Ecran-langue.dc.html",
+  "Ecran-tel.dc.html",
+  "Ecran-otp.dc.html",
+  "Ecran-qr.dc.html",
+  "Ecran-identite.dc.html",
+  "Ecran-membre.dc.html",
+  "Ecran-suivi.dc.html",
+  "Ecran-payer.dc.html",
+  "Ecran-attente.dc.html",
+  "Ecran-confirmer.dc.html",
+  "Ecran-recu.dc.html",
+  "Ecran-conteste.dc.html",
+  "Ecran-tour.dc.html",
+  "Ecran-benef.dc.html",
+  "Ecran-histo.dc.html",
+  "Ecran-participations.dc.html",
+  "Ecran-contact.dc.html",
+  "Ecran-tresorier.dc.html",
+  "Ecran-encaisser.dc.html",
+  "Ecran-saisie.dc.html",
+  "Ecran-verif.dc.html",
+  "Ecran-doigt.dc.html",
+  "Ecran-note.dc.html",
+  "Ecran-remises.dc.html",
+  "Ecran-remise.dc.html",
+  "Ecran-caisse.dc.html",
+  "Ecran-sync.dc.html",
+  "Ecran-responsable.dc.html",
+  "Ecran-maPart.dc.html",
+  "Ecran-suiviG.dc.html",
+  "Ecran-membres.dc.html",
+  "Ecran-fiche.dc.html",
+  "Ecran-ajout.dc.html",
+  "Ecran-tours.dc.html",
+  "Ecran-partage.dc.html",
+  "Ecran-part.dc.html",
+  "Ecran-relire.dc.html",
+  "Ecran-valide.dc.html",
+  "Ecran-rapports.dc.html",
+  "Ecran-responsableL.dc.html",
+  "Ecran-litige.dc.html",
+  "Ecran-litMotif.dc.html",
+  "Ecran-litMotifA.dc.html",
+  "Ecran-litOK.dc.html",
+  "Ecran-avisM.dc.html",
+  "Ecran-avisT.dc.html",
+  "Ecran-tontines.dc.html",
+  "Ecran-autre.dc.html",
+  "Ecran-epargne.dc.html",
+  "Ecran-epargneG.dc.html",
+  "Ecran-partageFin.dc.html",
+  "Ecran-regles.dc.html",
+  "Ecran-c0.dc.html",
+  "Ecran-c1.dc.html",
+  "Ecran-c2.dc.html",
+  "Ecran-cd.dc.html",
+  "Ecran-c3.dc.html",
+  "Ecran-c4.dc.html",
+  "Icone.dc.html",
+  "Visage.dc.html",
+  "Billet.dc.html",
+  "Admin.dc.html",
+  "Admin-resp.dc.html",
+  "Admin-fiche.dc.html",
+  "Admin-tont.dc.html",
+  "Admin-recl.dc.html",
+  "Admin-journal.dc.html",
+  "Admin-regl.dc.html",
+  "Admin-form.dc.html"
+ ],
+ "notes": {
+  "mode": {
+   "x": 470,
+   "y": 0,
+   "w": 420,
+   "size": "m",
+   "fill": "yellow",
+   "page": "ecrans",
+   "text": "Commencer ici : lancer « Maquette cliquable ».\n\nLa photo en haut à gauche de l’accueil change de téléphone : Awa (membre), Fatou (trésorière), Khady (gérante ici, simple membre à Thiès).\n\nBandeau bleu avec une clé : gérante. Bandeau vert avec une personne : simple membre.\n\nLes noms et les montants sont des exemples."
+  },
+  "reg": {
+   "x": 930,
+   "y": 0,
+   "w": 420,
+   "size": "m",
+   "fill": "blue",
+   "page": "ecrans",
+   "text": "Réglages (Tweaks) de la maquette :\n• internet : couper le réseau pour voir l’application hors ligne\n• nom : changer le nom de l’application\n\nLes portraits dessinés seront remplacés par les vraies photos des membres."
+  },
+  "t0": {
+   "x": 0,
+   "y": 1060,
+   "text": "Entrer dans l’application",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  },
+  "t1": {
+   "x": 0,
+   "y": 2304,
+   "text": "Membre",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  },
+  "t2": {
+   "x": 0,
+   "y": 3548,
+   "text": "Trésorière",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  },
+  "t3": {
+   "x": 0,
+   "y": 4792,
+   "text": "Gérante de la tontine",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  },
+  "t4": {
+   "x": 0,
+   "y": 6036,
+   "text": "Régler un paiement contesté",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  },
+  "t5": {
+   "x": 0,
+   "y": 7280,
+   "text": "Un rôle par tontine, et l’épargne partagée",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  },
+  "t6": {
+   "x": 0,
+   "y": 8524,
+   "text": "Créer une tontine",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  }
+ },
+ "designSystems": []
+}
