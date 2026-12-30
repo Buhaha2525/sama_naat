@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -8,7 +8,9 @@ import 'package:sama_naat/main.dart';
 import 'package:sama_naat/reseau/api.dart';
 
 void main() {
-  testWidgets('sans réseau, le téléphone marche et on peut réessayer', (t) async {
+  testWidgets('sans réseau, le téléphone marche et on peut réessayer', (
+    t,
+  ) async {
     var reseau = false;
     await t.pumpWidget(
       Application(
@@ -27,7 +29,10 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byIcon(Icons.lock), findsOneWidget);
     expect(find.byIcon(Icons.cloud_off), findsOneWidget);
-    expect(t.getSize(find.byType(FilledButton)).height, greaterThanOrEqualTo(72));
+    expect(
+      t.getSize(find.byType(FilledButton)).height,
+      greaterThanOrEqualTo(72),
+    );
 
     reseau = true;
     await t.tap(find.byIcon(Icons.refresh));

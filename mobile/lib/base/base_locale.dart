@@ -97,7 +97,12 @@ Future<BaseLocale> ouvrirBaseLocale({
   }
   final base = BaseLocale(ouvrirFichierChiffre(fichier, cle.hex));
   // Première requête : échoue tout de suite si la clé n'est pas la bonne.
-  await base.customSelect('SELECT count(*) FROM sqlite_master').get();
+  try {
+    await base.customSelect('SELECT count(*) FROM sqlite_master').get();
+  } catch (_) {
+    await base.close();
+    rethrow;
+  }
   return base;
 }
 

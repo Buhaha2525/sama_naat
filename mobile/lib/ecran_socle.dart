@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'base/base_locale.dart';
 import 'reseau/api.dart';
@@ -38,7 +38,10 @@ class _EcranSocleState extends State<EcranSocle> {
   Future<void> _ouvrirBase() async {
     try {
       final base = await widget.ouvrirBase();
-      if (!mounted) return base.close();
+      if (!mounted) {
+        await base.close();
+        return;
+      }
       setState(() {
         _base = base;
         _telephone = _Etat.bon;
@@ -135,7 +138,11 @@ class _Temoin extends StatelessWidget {
             child: CircularProgressIndicator(),
           ),
           _Etat.bon => Icon(bon, size: 96, color: const Color(0xFF1E6B45)),
-          _Etat.mauvais => Icon(mauvais, size: 96, color: const Color(0xFFA32A1C)),
+          _Etat.mauvais => Icon(
+            mauvais,
+            size: 96,
+            color: const Color(0xFFA32A1C),
+          ),
         },
       ),
       Text(nom, style: Theme.of(context).textTheme.titleLarge),

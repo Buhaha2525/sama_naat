@@ -52,3 +52,41 @@ jobs:
         run: docker compose --profile production run --rm --build -T --no-deps sauvegardes essai.sh
       - if: failure()
         run: docker compose logs
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Le code Drift est à jour
+        run: dart run build_runner build && git diff --exit-code
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release --target-platform android-arm --split-per-abi
+      - name: Moins de 40 Mo
+        run: |
+          taille=$(stat -c %s build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk)
+          echo "$taille octets"
+          test "$taille" -lt 40000000
+
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter build ios --release --no-codesign

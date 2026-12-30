@@ -41,7 +41,8 @@ class Api {
   final http.Client _client;
   final Uri _racine;
 
-  Future<EtatServeur> etat() async => EtatServeur.fromJson(await _get('/v1/etat'));
+  Future<EtatServeur> etat() async =>
+      EtatServeur.fromJson(await _get('/v1/etat'));
 
   Future<Map<String, Object?>> _get(String chemin) async {
     final reponse = await _client
@@ -49,7 +50,10 @@ class Api {
         .timeout(const Duration(seconds: 15));
     final corps = _lire(reponse);
     if (reponse.statusCode != 200) {
-      throw ErreurApi(reponse.statusCode, corps?['code'] as String? ?? 'inconnu');
+      throw ErreurApi(
+        reponse.statusCode,
+        corps?['code'] as String? ?? 'inconnu',
+      );
     }
     if (corps == null) throw ErreurApi(reponse.statusCode, 'reponse_illisible');
     return corps;

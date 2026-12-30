@@ -22,13 +22,23 @@ void main() {
     expect(etat.heureUtc.hour, 10);
   });
 
-  test("garde le code d'erreur du serveur", () => expectLater(
-    apiQuiRepond(503, '{"code":"base_injoignable"}').etat(),
-    throwsA(isA<ErreurApi>().having((e) => e.code, 'code', 'base_injoignable')),
-  ));
+  test(
+    "garde le code d'erreur du serveur",
+    () => expectLater(
+      apiQuiRepond(503, '{"code":"base_injoignable"}').etat(),
+      throwsA(
+        isA<ErreurApi>().having((e) => e.code, 'code', 'base_injoignable'),
+      ),
+    ),
+  );
 
-  test("une page de portail Wi-Fi n'est pas une réponse", () => expectLater(
-    apiQuiRepond(200, '<html>Connectez-vous</html>').etat(),
-    throwsA(isA<ErreurApi>().having((e) => e.code, 'code', 'reponse_illisible')),
-  ));
+  test(
+    "une page de portail Wi-Fi n'est pas une réponse",
+    () => expectLater(
+      apiQuiRepond(200, '<html>Connectez-vous</html>').etat(),
+      throwsA(
+        isA<ErreurApi>().having((e) => e.code, 'code', 'reponse_illisible'),
+      ),
+    ),
+  );
 }
