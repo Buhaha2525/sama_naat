@@ -529,9 +529,33 @@
    "title": "Nouveau membre : code expiré",
    "page": "ecrans"
   },
-  "Ecran-tontines.dc.html": {
+  "Ecran-suivi5.dc.html": {
    "x": 0,
    "y": 10008,
+   "w": 390,
+   "h": 844,
+   "title": "Tour précédent (membre)",
+   "page": "ecrans"
+  },
+  "Ecran-suivi1.dc.html": {
+   "x": 470,
+   "y": 10008,
+   "w": 390,
+   "h": 844,
+   "title": "Premier tour",
+   "page": "ecrans"
+  },
+  "Ecran-suiviG5.dc.html": {
+   "x": 940,
+   "y": 10008,
+   "w": 390,
+   "h": 844,
+   "title": "Tour précédent (gérante)",
+   "page": "ecrans"
+  },
+  "Ecran-tontines.dc.html": {
+   "x": 0,
+   "y": 11252,
    "w": 390,
    "h": 844,
    "title": "Choisir sa tontine et son rôle",
@@ -539,7 +563,7 @@
   },
   "Ecran-autre.dc.html": {
    "x": 470,
-   "y": 10008,
+   "y": 11252,
    "w": 390,
    "h": 844,
    "title": "Simple membre ailleurs",
@@ -547,7 +571,7 @@
   },
   "Ecran-epargne.dc.html": {
    "x": 940,
-   "y": 10008,
+   "y": 11252,
    "w": 390,
    "h": 844,
    "title": "Épargne (membre)",
@@ -555,7 +579,7 @@
   },
   "Ecran-epargneG.dc.html": {
    "x": 1410,
-   "y": 10008,
+   "y": 11252,
    "w": 390,
    "h": 844,
    "title": "Épargne (gérante)",
@@ -563,7 +587,7 @@
   },
   "Ecran-partageFin.dc.html": {
    "x": 1880,
-   "y": 10008,
+   "y": 11252,
    "w": 390,
    "h": 844,
    "title": "Jour du partage",
@@ -571,7 +595,7 @@
   },
   "Ecran-regles.dc.html": {
    "x": 2350,
-   "y": 10008,
+   "y": 11252,
    "w": 390,
    "h": 844,
    "title": "Règles et historique",
@@ -579,7 +603,7 @@
   },
   "Ecran-c0.dc.html": {
    "x": 0,
-   "y": 11252,
+   "y": 12496,
    "w": 390,
    "h": 844,
    "title": "Type de tontine",
@@ -587,7 +611,7 @@
   },
   "Ecran-c1.dc.html": {
    "x": 470,
-   "y": 11252,
+   "y": 12496,
    "w": 390,
    "h": 844,
    "title": "Nom et image",
@@ -595,7 +619,7 @@
   },
   "Ecran-c2.dc.html": {
    "x": 940,
-   "y": 11252,
+   "y": 12496,
    "w": 390,
    "h": 844,
    "title": "Cotisation",
@@ -603,7 +627,7 @@
   },
   "Ecran-cd.dc.html": {
    "x": 1410,
-   "y": 11252,
+   "y": 12496,
    "w": 390,
    "h": 844,
    "title": "Durée de l’épargne",
@@ -611,7 +635,7 @@
   },
   "Ecran-c3.dc.html": {
    "x": 1880,
-   "y": 11252,
+   "y": 12496,
    "w": 390,
    "h": 844,
    "title": "Membres",
@@ -619,7 +643,7 @@
   },
   "Ecran-c4.dc.html": {
    "x": 2350,
-   "y": 11252,
+   "y": 12496,
    "w": 390,
    "h": 844,
    "title": "Résumé",
@@ -787,6 +811,9 @@
   "Ecran-identiteS.dc.html",
   "Ecran-bienvenue.dc.html",
   "Ecran-codeKO.dc.html",
+  "Ecran-suivi5.dc.html",
+  "Ecran-suivi1.dc.html",
+  "Ecran-suiviG5.dc.html",
   "Ecran-tontines.dc.html",
   "Ecran-autre.dc.html",
   "Ecran-epargne.dc.html",
@@ -889,7 +916,7 @@
   "t7": {
    "x": 0,
    "y": 9768,
-   "text": "Un rôle par tontine, et l’épargne partagée",
+   "text": "Revoir les anciens tours",
    "kind": "title1",
    "maxW": 1840,
    "page": "ecrans"
@@ -897,6 +924,14 @@
   "t8": {
    "x": 0,
    "y": 11012,
+   "text": "Un rôle par tontine, et l’épargne partagée",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  },
+  "t9": {
+   "x": 0,
+   "y": 12256,
    "text": "Créer une tontine",
    "kind": "title1",
    "maxW": 1840,
