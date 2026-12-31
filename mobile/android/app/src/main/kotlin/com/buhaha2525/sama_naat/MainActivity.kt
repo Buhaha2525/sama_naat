@@ -1,5 +1,6 @@
 package com.buhaha2525.sama_naat
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity : la fenêtre d'empreinte d'Android en a besoin.
+class MainActivity : FlutterFragmentActivity()

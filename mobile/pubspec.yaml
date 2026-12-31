@@ -16,6 +16,13 @@ dependencies:
   path_provider: ^2.1.7
   sqlite3: ^3.9.4
   uuid: ^4.7.0
+  mobile_scanner: ^7.5.1
+  local_auth: ^3.0.4
+  flutter_tts: ^4.2.5
+  audioplayers: ^6.8.1
+  smart_auth: ^4.0.1
+  crypto: ^3.0.8
+  local_auth_android: ^2.4.0
 
 dev_dependencies:
   flutter_test:
@@ -32,3 +39,6 @@ hooks:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/voix/wo/
+    - assets/voix/fr/

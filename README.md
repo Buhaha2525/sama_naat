@@ -30,7 +30,47 @@ curl http://localhost:8080/v1/etat
 
 Une erreur a toujours la forme `{"code": "introuvable", "demande": "…"}`. Le `code` est stable : le téléphone le traduit en image et en voix. `demande` retrouve la ligne correspondante dans le journal.
 
-Aucune route n'écrit encore dans la base : elles arriveront avec la connexion et les droits.
+## Entrer dans l'application (US-02)
+
+Le responsable montre un QR code. Le membre le scanne, reçoit un SMS, reconnaît sa fiche, donne son accord à la voix et choisit un code secret. Ensuite, l'application s'ouvre avec l'empreinte, le visage ou ce code, même sans Internet.
+
+Essayer sur l'ordinateur, sans fournisseur de SMS :
+
+```bash
+echo "SMS_MODE=simule" >> .env        # une seule fois
+docker compose up -d --build
+docker compose exec api api demo      # tontine d'essai : affiche deux QR codes et leurs codes
+docker compose logs -f api            # le code du SMS s'affiche ici
+```
+
+`api inviter IDENTIFIANT_DU_MEMBRE` refait un QR code, par exemple pour le premier responsable d'une tontine.
+
+| Adresse | Qui | Rôle |
+|---|---|---|
+| `POST /v1/membres/{id}/invitation` | Responsable, gestionnaire | Crée le QR code et annule le précédent |
+| `POST /v1/membres/{id}/blocage` | Responsable | Téléphone perdu : ferme les téléphones du membre |
+| `POST /v1/entree` | Tous | Échange le QR code, ou les 6 chiffres, contre une entrée |
+| `POST /v1/entree/sms`, `/v1/entree/code` | Entrée en cours | Envoie puis vérifie le code SMS |
+| `GET /v1/entree/photo`, `/v1/entree/prenom` | Après le code SMS | Photo et prénom enregistré de la fiche |
+| `POST /v1/entree/fin` | Après le code SMS | `accepte`, `refuse` ou `pas_moi` ; donne la session |
+| `GET /v1/moi`, `POST /v1/moi/blocage` | Session | Vérifie la session, ou la ferme après cinq codes secrets faux |
+
+Règles :
+
+- **QR code** : 10 minutes pour le scanner, puis 10 minutes pour entrer. Il sert une fois, et le premier téléphone qui le scanne le garde.
+- **Code de 6 chiffres** : même durée. Il n'existe que si la fiche a un numéro, car le SMS part toujours à ce numéro.
+- **Cinq codes faux** : à 6 chiffres, ce téléphone attend une heure, mais le QR code marche toujours. Par SMS, il faut un nouveau QR code. Code secret, la session se ferme et il faut un nouveau QR code.
+- **SMS** : trois par QR code, à 30 secondes d'écart.
+- **Un compte, un téléphone** : entrer sur un nouveau téléphone ferme l'ancien. Un compte retrouvé garde son historique.
+- **Code secret** : il ne quitte jamais le téléphone. Les colonnes `users.pin_hash` et `pin_failed_attempts` restent donc vides.
+- **Consentement** : chaque réponse est gardée dans `consents`, avec la langue et la version du texte entendu. Si ce texte change, changez `versionConsentement` dans `mobile/lib/entree/entree.dart`.
+
+### Ce qu'il manque pour de vrais membres
+
+- **Fournisseur de SMS** : sans `SMS_MODE`, aucun SMS ne part. Un fournisseur s'ajoute dans `serveur/internal/sms`.
+- **Lecture automatique du SMS sur Android** : `SMS_SIGNATURE_ANDROID` dépend de la clé qui signe l'application. En mode debug, l'application l'écrit dans son journal à l'écran du code SMS.
+- **Voix** : les phrases à enregistrer sont dans `mobile/assets/voix/A_ENREGISTRER.txt`. Un fichier déposé dans `wo/` ou `fr/` est joué sans changer le code. En attendant, la voix française du téléphone lit le texte, même en wolof.
+- **Photos** : le serveur les lit dans `DOSSIER_MEDIAS`. L'envoi d'une photo viendra avec l'ajout des membres. Ce dossier n'est **pas encore** dans les sauvegardes.
 
 ## Tests du serveur
 

@@ -11,6 +11,29 @@ import (
 	"github.com/google/uuid"
 )
 
+type Invitation struct {
+	ID             uuid.UUID
+	MemberID       uuid.UUID
+	CreatedBy      *uuid.UUID
+	TokenHash      []byte
+	CodeHash       []byte
+	ExpiresAt      time.Time
+	RevokedAt      *time.Time
+	ClaimedAt      *time.Time
+	InstallationID *uuid.UUID
+	EntryHash      []byte
+	Phone          *string
+	SmsHash        []byte
+	SmsSent        int16
+	SmsSentAt      *time.Time
+	SmsFailures    int16
+	VerifiedAt     *time.Time
+	ClosedAt       *time.Time
+	Outcome        *string
+	DeviceID       *uuid.UUID
+	CreatedAt      time.Time
+}
+
 type Payment struct {
 	ID               uuid.UUID
 	IdempotencyKey   uuid.UUID

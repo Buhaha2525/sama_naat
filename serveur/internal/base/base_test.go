@@ -1,11 +1,8 @@
-package base
+package base_test
 
 import (
 	"context"
 	"errors"
-	"fmt"
-	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -14,51 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Buhaha2525/sama_naat/serveur/internal/base"
+	"github.com/Buhaha2525/sama_naat/serveur/internal/base/basetest"
 	"github.com/Buhaha2525/sama_naat/serveur/internal/base/requetes"
 )
-
-// baseDeTest crée une base vide et migrée, supprimée à la fin du test.
-func baseDeTest(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		if os.Getenv("CI") != "" {
-			t.Fatal("TEST_DATABASE_URL est obligatoire en intégration continue")
-		}
-		t.Skip("TEST_DATABASE_URL absent : test de base ignoré")
-	}
-	ctx := context.Background()
-	admin, err := pgx.Connect(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	nom := "test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+nom); err != nil {
-		t.Fatal(err)
-	}
-	cfg := admin.Config().Copy()
-	cfg.Database = nom
-	pool, err := Ouvrir(ctx, fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
-		cfg.User, cfg.Password, cfg.Host, cfg.Port, nom))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		pool.Close()
-		if _, err := admin.Exec(ctx, "DROP DATABASE "+nom+" WITH (FORCE)"); err != nil {
-			t.Error(err)
-		}
-		admin.Close(ctx)
-	})
-	m, err := Migrations(pool)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := m.Up(ctx); err != nil {
-		t.Fatal(err)
-	}
-	return pool
-}
 
 type jeu struct {
 	user, categorie, inscrit, autreCategorie, autreMembre, tour uuid.UUID
@@ -115,7 +71,7 @@ const (
 )
 
 func TestPaiementRecuDeuxFoisNeCompteQuUneFois(t *testing.T) {
-	db := baseDeTest(t)
+	db := basetest.Nouvelle(t)
 	q, p := requetes.New(db), remplir(t, db).paiement()
 	ctx := context.Background()
 
@@ -140,7 +96,7 @@ func TestPaiementRecuDeuxFoisNeCompteQuUneFois(t *testing.T) {
 }
 
 func TestLesMontantsGardentTousLeursChiffres(t *testing.T) {
-	db := baseDeTest(t)
+	db := basetest.Nouvelle(t)
 	p := remplir(t, db).paiement()
 	p.Amount = 99_999_999_999_999
 	recu, err := requetes.New(db).InsertPayment(context.Background(), p)
@@ -150,7 +106,7 @@ func TestLesMontantsGardentTousLeursChiffres(t *testing.T) {
 }
 
 func TestLaBaseRefuseLesIncoherences(t *testing.T) {
-	db := baseDeTest(t)
+	db := basetest.Nouvelle(t)
 	j, q, ctx := remplir(t, db), requetes.New(db), context.Background()
 
 	p := j.paiement()
@@ -175,7 +131,7 @@ func TestLaBaseRefuseLesIncoherences(t *testing.T) {
 }
 
 func TestRienNeSEfface(t *testing.T) {
-	db := baseDeTest(t)
+	db := basetest.Nouvelle(t)
 	j, ctx := remplir(t, db), context.Background()
 	if _, err := requetes.New(db).InsertPayment(ctx, j.paiement()); err != nil {
 		t.Fatal(err)
@@ -196,7 +152,7 @@ func TestRienNeSEfface(t *testing.T) {
 }
 
 func TestUneRemiseNeSeFaitQuUneFois(t *testing.T) {
-	db := baseDeTest(t)
+	db := basetest.Nouvelle(t)
 	j, ctx := remplir(t, db), context.Background()
 	attribuer := `INSERT INTO distributions
 		(category_id, turn_id, category_member_id, amount, status, created_by, validated_by, validated_at)
@@ -226,9 +182,9 @@ func TestUneRemiseNeSeFaitQuUneFois(t *testing.T) {
 }
 
 func TestLesMigrationsSeDefont(t *testing.T) {
-	db := baseDeTest(t)
+	db := basetest.Nouvelle(t)
 	ctx := context.Background()
-	m, err := Migrations(db)
+	m, err := base.Migrations(db)
 	if err != nil {
 		t.Fatal(err)
 	}

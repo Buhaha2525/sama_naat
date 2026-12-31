@@ -30,6 +30,8 @@ services:
     command: ["migrer"]
     environment: &env_api
       DATABASE_URL: postgres://tontine:${POSTGRES_PASSWORD}@postgres:5432/tontine?sslmode=disable
+      SMS_MODE: ${SMS_MODE:-}
+      SMS_SIGNATURE_ANDROID: ${SMS_SIGNATURE_ANDROID:-}
     healthcheck:
       disable: true
     depends_on:
@@ -40,6 +42,8 @@ services:
     build: *serveur
     restart: unless-stopped
     environment: *env_api
+    volumes:
+      - medias:/medias
     ports:
       - "127.0.0.1:${PORT_API:-8080}:8080"
     depends_on:
@@ -80,4 +84,5 @@ services:
 
 volumes:
   donnees:
+  medias:
   certificats:

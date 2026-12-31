@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/Buhaha2525/sama_naat/serveur/internal/entree"
 )
 
 // tailleMaxCorps limite une requête JSON. Les photos passeront par le stockage de fichiers.
@@ -21,19 +23,25 @@ type Base interface {
 }
 
 type serveur struct {
-	base    Base
-	version string
-	journal *slog.Logger
-	now     func() time.Time
+	base          Base
+	entree        *entree.Service
+	dossierMedias string
+	version       string
+	journal       *slog.Logger
+	now           func() time.Time
 }
 
 // Nouvelle construit l'API complète, protections comprises.
-func Nouvelle(base Base, version string, journal *slog.Logger) http.Handler {
-	s := &serveur{base: base, version: version, journal: journal, now: time.Now}
+func Nouvelle(base Base, entree *entree.Service, dossierMedias, version string, journal *slog.Logger) http.Handler {
+	s := &serveur{
+		base: base, entree: entree, dossierMedias: dossierMedias,
+		version: version, journal: journal, now: time.Now,
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /vivant", s.vivant)
 	mux.HandleFunc("GET /pret", s.pret)
 	mux.HandleFunc("GET /v1/etat", s.etat)
+	s.routesEntree(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		s.erreur(w, r, http.StatusNotFound, "introuvable")
 	})
@@ -75,6 +83,10 @@ func (s *serveur) etat(w http.ResponseWriter, _ *http.Request) {
 type reponseErreur struct {
 	Code    string `json:"code"`
 	Demande string `json:"demande"`
+	// Reste : essais encore permis après un code faux.
+	Reste *int `json:"reste,omitempty"`
+	// AttendreS : secondes avant de pouvoir recommencer.
+	AttendreS int `json:"attendre_s,omitempty"`
 }
 
 func (s *serveur) erreur(w http.ResponseWriter, _ *http.Request, statut int, code string) {

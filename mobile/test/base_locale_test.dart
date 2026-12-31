@@ -4,17 +4,8 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sama_naat/base/base_locale.dart';
-import 'package:sama_naat/base/cle_base.dart';
 
-class FauxCoffre implements Coffre {
-  final valeurs = <String, String>{};
-
-  @override
-  Future<String?> lire(String nom) async => valeurs[nom];
-
-  @override
-  Future<void> ecrire(String nom, String valeur) async => valeurs[nom] = valeur;
-}
+import 'faux.dart';
 
 void main() {
   // Fermer puis rouvrir la base est justement ce que ces tests vérifient.

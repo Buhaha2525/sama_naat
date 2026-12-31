@@ -1,0 +1,91 @@
+Voix à enregistrer pour l'entrée dans l'application (US-02)
+
+Déposez chaque fichier dans assets/voix/wo/ ou assets/voix/fr/, avec son numéro
+comme nom : P01.m4a. Il est joué sans changer le code. Sans fichier, la voix
+française du téléphone lit le texte.
+
+Le wolof P.. est celui proposé pour MQ-05 : aucun locuteur natif ne l'a relu.
+Le wolof E.. est à écrire par un locuteur natif.
+Un enregistrement ne dit ni le prénom, ni le nom de la tontine, ni un nombre.
+
+P01
+  français : Bienvenue. Choisissez votre langue : wolof ou français.
+  wolof    : Dalal ak jàmm. Tànnal sa làkk.
+E01
+  français : Tapez votre numéro de téléphone.
+  wolof    : (à écrire)
+P03
+  français : Placez le code du gérant dans le cadre.
+  wolof    : Tegal kod bi ci biir kaare bi.
+P04
+  français : Tapez les 4 chiffres reçus par SMS. Ne donnez jamais ce code.
+  wolof    : Bindal ñeenti lim yi nga jot ci SMS bi.
+P05
+  français : Tapez les 6 chiffres donnés par votre gérant.
+  wolof    : Bindal juróom-benni lim yi la njiit li jox.
+P06
+  français : {prenom}, est-ce bien vous ?
+  wolof    : Ndax yow la?
+P07
+  français : Bienvenue {prenom}. Vous êtes membre de {tontine}.
+  wolof    : Dalal ak jàmm. Dugg nga ci nàtt bi.
+E02
+  français : L’application garde votre photo, votre prénom et vos paiements, pour que tout le monde sache qui a payé. Êtes-vous d’accord ? Touchez le vert pour oui, le rouge pour non.
+  wolof    : (à écrire)
+E03
+  français : Choisissez un code secret de 4 chiffres. Ne le donnez à personne, même au trésorier.
+  wolof    : (à écrire)
+E04
+  français : Tapez encore le même code secret.
+  wolof    : (à écrire)
+E05
+  français : Les deux codes sont différents. Choisissez encore votre code secret.
+  wolof    : (à écrire)
+E06
+  français : Posez votre doigt, ou tapez votre code secret.
+  wolof    : (à écrire)
+E07
+  français : Ce code est faux. Essais qui restent : {reste}.
+  wolof    : (à écrire)
+E08
+  français : Ce n’est pas le code du gérant. Demandez-lui son QR code.
+  wolof    : (à écrire)
+E09
+  français : Ce numéro n’est pas bon. Tapez-le encore.
+  wolof    : (à écrire)
+E10
+  français : Attendez un peu avant de demander un autre SMS.
+  wolof    : (à écrire)
+E11
+  français : Le SMS n’est pas parti. Essayez encore.
+  wolof    : (à écrire)
+E12
+  français : Il n’y a pas d’Internet. Essayez encore plus tard.
+  wolof    : (à écrire)
+E13
+  français : Cela n’a pas marché. Essayez encore.
+  wolof    : (à écrire)
+P08
+  français : Ce code ne marche plus. Demandez un autre code au gérant.
+  wolof    : Kod bii doxatul. Laajal beneen kod.
+E14
+  français : Ce code a déjà servi. Demandez un autre code au gérant.
+  wolof    : (à écrire)
+E15
+  français : Cinq codes faux. L’accès est bloqué. Appelez le gérant.
+  wolof    : (à écrire)
+E16
+  français : Votre compte est fermé sur ce téléphone. Demandez un nouveau QR code au gérant.
+  wolof    : (à écrire)
+E17
+  français : D’accord. Dites au gérant que ce n’est pas la bonne personne.
+  wolof    : (à écrire)
+E18
+  français : D’accord. Rien n’est ouvert. Parlez avec le gérant.
+  wolof    : (à écrire)
+E19
+  français : Ce numéro est déjà dans la tontine. Parlez avec le gérant.
+  wolof    : (à écrire)
+E20
+  français : Tapez votre code secret.
+  wolof    : (à écrire)
