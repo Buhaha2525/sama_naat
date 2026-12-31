@@ -11,6 +11,7 @@ import 'package:sama_naat/acces/acces.dart';
 import 'package:sama_naat/base/base_locale.dart';
 import 'package:sama_naat/entree/composants.dart';
 import 'package:sama_naat/entree/entree.dart';
+import 'package:sama_naat/gestion/ecrans_gestion.dart';
 import 'package:sama_naat/main.dart';
 import 'package:sama_naat/reseau/api.dart';
 import 'package:sama_naat/voix/messages.dart';
@@ -277,6 +278,152 @@ void main() {
       await m.lancer(t);
       expect(m.etape, Etape.arret);
       expect(m.voix.dits.last, Message.telephoneFerme);
+      expect(await m.acces.session(), isNull);
+    });
+  });
+
+  group('le gérant', () {
+    const sira = {
+      'id': 's',
+      'prenom': 'Sira',
+      'numero_fin': '0177',
+      'photo': false,
+    };
+    void membres({required bool entre}) =>
+        m.reponses['/v1/tontines/t/membres'] = (
+          200,
+          {
+            'membres': [
+              {'id': 'k', 'prenom': 'Khady', 'moi': true, 'entre': true},
+              {...sira, 'entre': entre},
+            ],
+          },
+        );
+    void role(String? role) => m.reponses['/v1/moi'] = (
+      200,
+      {
+        'tontines': [
+          {
+            'tontine': 't',
+            'nom': 'Marché Sandaga',
+            'roles': [?role],
+          },
+        ],
+      },
+    );
+    void etat(String etat) =>
+        m.reponses['/v1/membres/s/invitation'] = (200, {'etat': etat});
+    void invitation() => m.reponses['/v1/membres/s/invitation'] = (
+      201,
+      {'jeton': 'j', 'code': '482915', 'duree_s': 600},
+    );
+
+    setUp(() async {
+      await m.acces.ouvrirSession('jeton');
+      await m.acces.definirSecret('1357');
+      role('manager');
+      membres(entre: false);
+      invitation();
+    });
+
+    Future<void> ouvrir(WidgetTester t) async {
+      await m.lancer(t);
+      await taper(t, '1357');
+      await toucher(t, 'Les membres');
+    }
+
+    testWidgets('montre le QR code, puis voit entrer le membre', (t) async {
+      await ouvrir(t);
+      expect(find.text('Khady'), findsNothing, reason: 'pas lui-même');
+      await toucher(t, 'Sira');
+      expect(find.text('Téléphone perdu'), findsNothing, reason: 'pas entrée');
+      await toucher(t, 'Montrer son QR code');
+      final qr = t.widget<QrAffiche>(find.byType(QrAffiche));
+      expect(qr.texte, 'tontine:entree:j');
+      expect(find.text('482 915'), findsOneWidget);
+      expect(m.voix.dits.last, Message.montrerCode);
+
+      etat('scannee');
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpAndSettle();
+      expect(m.voix.dits.last, Message.codeScanne);
+      expect(find.byType(QrAffiche), findsNothing);
+      etat('entree');
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpAndSettle();
+      expect(find.text('C’est fait. Sira est dans l’application.'), findsOne);
+
+      membres(entre: true);
+      await toucher(t, 'Les membres');
+      await t.tap(find.byTooltip('Retour'));
+      await t.pumpAndSettle();
+      expect(m.etape, Etape.accueil);
+    });
+
+    testWidgets('un code périmé se refait', (t) async {
+      await ouvrir(t);
+      await toucher(t, 'Sira');
+      await toucher(t, 'Montrer son QR code');
+      etat('perimee');
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpAndSettle();
+      expect(m.voix.dits.last, Message.codePerime);
+      invitation();
+      await toucher(t, 'Nouveau code');
+      expect(find.byType(QrAffiche), findsOneWidget);
+    });
+
+    testWidgets('bloque un téléphone perdu après confirmation', (t) async {
+      membres(entre: true);
+      m.reponses['/v1/membres/s/blocage'] = (200, {'telephones_bloques': 1});
+      await ouvrir(t);
+      await toucher(t, 'Sira');
+      await toucher(t, 'Téléphone perdu');
+      await toucher(t, 'Non');
+      expect(m.demandes.where((d) => d.$1.endsWith('s/blocage')), isEmpty);
+      await toucher(t, 'Téléphone perdu');
+      await toucher(t, 'Oui');
+      expect(m.demandes.where((d) => d.$1.endsWith('s/blocage')), hasLength(1));
+      expect(m.voix.dits.last, Message.membreBloque);
+      await toucher(t, 'Montrer un nouveau code');
+      expect(find.byType(QrAffiche), findsOneWidget);
+    });
+
+    testWidgets('un gestionnaire invite sans pouvoir bloquer', (t) async {
+      role('delegate');
+      membres(entre: true);
+      await ouvrir(t);
+      await toucher(t, 'Sira');
+      expect(find.text('Montrer son QR code'), findsOneWidget);
+      expect(find.text('Téléphone perdu'), findsNothing);
+    });
+
+    testWidgets('un simple membre ne voit pas ces écrans', (t) async {
+      role(null);
+      await m.lancer(t);
+      await taper(t, '1357');
+      expect(m.etape, Etape.accueil);
+      expect(find.text('Les membres'), findsNothing);
+    });
+
+    testWidgets('sans Internet, il le dit et permet de réessayer', (t) async {
+      m.reponses.remove('/v1/tontines/t/membres');
+      await ouvrir(t);
+      expect(m.voix.dits.last, Message.pasInternet);
+      membres(entre: false);
+      await toucher(t, 'Réessayer');
+      expect(find.text('Sira'), findsOneWidget);
+    });
+
+    testWidgets('son téléphone bloqué se ferme aussi ici', (t) async {
+      await ouvrir(t);
+      m.reponses['/v1/membres/s/invitation'] = (
+        401,
+        {'code': 'session_bloquee'},
+      );
+      await toucher(t, 'Sira');
+      await toucher(t, 'Montrer son QR code');
+      expect(m.etape, Etape.arret);
       expect(await m.acces.session(), isNull);
     });
   });

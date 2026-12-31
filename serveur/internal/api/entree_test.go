@@ -395,6 +395,72 @@ func TestSeulLeResponsableDeLaTontineInvite(t *testing.T) {
 	m.veut(403, "interdit", "POST", chemin, m.entrer(uuid.New(), inv.Jeton), nil)
 }
 
+func TestLeGerantSuitUneInvitation(t *testing.T) {
+	m := nouveauMonde(t)
+	chemin := "/v1/membres/" + m.sira.String() + "/invitation"
+	etat := func(veut string) {
+		t.Helper()
+		if e := m.veut(200, "", "GET", chemin, m.sessionKhady, nil)["etat"]; e != veut {
+			t.Fatalf("état %v, attendu %s", e, veut)
+		}
+	}
+	entre := func(veut bool) {
+		t.Helper()
+		liste := m.veut(200, "", "GET", "/v1/tontines/"+m.tontine.String()+"/membres", m.sessionKhady, nil)["membres"].([]any)
+		if len(liste) != 2 {
+			t.Fatalf("membres : %v", liste)
+		}
+		khady, sira := liste[0].(corps), liste[1].(corps)
+		if khady["moi"] != true || sira["moi"] != false || sira["prenom"] != "Sira" ||
+			sira["numero_fin"] != "0177" || sira["photo"] != true || sira["entre"] != veut {
+			t.Fatalf("membres : %v", liste)
+		}
+	}
+	etat("perimee") // jamais invitée
+	entre(false)
+
+	inv := m.inviter(m.sira)
+	if inv["duree_s"] != 600.0 {
+		t.Fatalf("durée : %v", inv["duree_s"])
+	}
+	etat("attente")
+	e := m.verifier(uuid.New(), inv["jeton"])
+	etat("scannee")
+	m.veut(200, "", "POST", "/v1/entree/fin", e, fin("accepte"))
+	etat("entree")
+	entre(true)
+
+	m.veut(200, "", "POST", "/v1/membres/"+m.sira.String()+"/blocage", m.sessionKhady, nil)
+	entre(false)
+	m.maintenant = m.maintenant.Add(time.Second)
+	m.inviter(m.sira)
+	etat("attente")
+	m.maintenant = m.maintenant.Add(entree.DureeInvitation)
+	etat("perimee")
+}
+
+func TestUnSimpleMembreNeGerePersonne(t *testing.T) {
+	m := nouveauMonde(t)
+	sira := m.entrer(uuid.New(), m.inviter(m.sira)["jeton"])
+	m.veut(200, "", "GET", "/v1/membres/"+m.sira.String()+"/photo", m.sessionKhady, nil)
+	m.veut(404, "introuvable", "GET", "/v1/membres/"+m.khady.String()+"/photo", m.sessionKhady, nil)
+	for _, c := range [][2]string{
+		{"GET", "/v1/tontines/" + m.tontine.String() + "/membres"},
+		{"GET", "/v1/membres/" + m.khady.String() + "/photo"},
+		{"GET", "/v1/membres/" + m.khady.String() + "/invitation"},
+		{"POST", "/v1/membres/" + m.khady.String() + "/invitation"},
+		{"POST", "/v1/membres/" + m.khady.String() + "/blocage"},
+	} {
+		m.veut(403, "interdit", c[0], c[1], sira, nil)
+		m.veut(401, "session_inconnue", c[0], c[1], "", nil)
+	}
+	// Un gestionnaire invite, mais ne bloque pas.
+	compte := m.id(`UPDATE members SET updated_at = now() WHERE id = $1`, m.sira)
+	m.id(`INSERT INTO user_roles (user_id, role_code, tontine_id) SELECT user_id, 'delegate', tontine_id FROM members WHERE id = $1`, compte)
+	m.veut(201, "", "POST", "/v1/membres/"+m.khady.String()+"/invitation", sira, nil)
+	m.veut(403, "interdit", "POST", "/v1/membres/"+m.khady.String()+"/blocage", sira, nil)
+}
+
 func TestDemandesMalFormees(t *testing.T) {
 	m := nouveauMonde(t)
 	for _, c := range []corps{

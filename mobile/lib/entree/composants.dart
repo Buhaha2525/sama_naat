@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 // Couleurs de la maquette.
@@ -172,6 +174,217 @@ class _PaveChiffresState extends State<PaveChiffres> {
               ),
           ],
         ),
+    ],
+  );
+}
+
+/// Cadre commun à tous les écrans : le retour, le titre et, toujours, le
+/// haut-parleur pour réécouter.
+class PageVocale extends StatelessWidget {
+  const PageVocale({
+    super.key,
+    required this.titre,
+    required this.ecouter,
+    required this.enfants,
+    this.retour,
+    this.occupe = false,
+    this.refus,
+  });
+
+  final String titre;
+  final VoidCallback ecouter;
+  final List<Widget> enfants;
+
+  /// Vide : le bouton « retour » du téléphone quitte l'application.
+  final VoidCallback? retour;
+  final bool occupe;
+
+  /// Texte du dernier refus.
+  final String? refus;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: retour == null,
+    onPopInvokedWithResult: (parti, _) {
+      if (!parti) retour?.call();
+    },
+    child: Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: bleu,
+        foregroundColor: Colors.white,
+        toolbarHeight: 64,
+        automaticallyImplyLeading: false,
+        leading: retour == null
+            ? null
+            : IconButton(
+                onPressed: retour,
+                icon: const Icon(Icons.arrow_back, size: 32),
+                tooltip: 'Retour',
+              ),
+        title: Text(titre),
+        actions: [
+          IconButton(
+            onPressed: ecouter,
+            icon: const Icon(Icons.volume_up, size: 36),
+            tooltip: 'Écouter',
+          ),
+          const SizedBox(width: 8),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(4),
+          child: occupe
+              ? const LinearProgressIndicator(minHeight: 4)
+              : const SizedBox(height: 4),
+        ),
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, place) => SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: place.maxHeight - 40),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 20,
+                children: [
+                  if (refus case final refus?) Refus(texte: refus),
+                  ...enfants,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class Texte extends StatelessWidget {
+  const Texte(this.texte, {super.key, this.taille = 20});
+
+  final String texte;
+  final double taille;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    texte,
+    textAlign: TextAlign.center,
+    style: TextStyle(fontSize: taille, color: bleu),
+  );
+}
+
+class GrandeImage extends StatelessWidget {
+  const GrandeImage(
+    this.icone, {
+    super.key,
+    this.couleur = bleu,
+    this.taille = 112,
+  });
+
+  final IconData icone;
+  final Color couleur;
+  final double taille;
+
+  @override
+  Widget build(BuildContext context) =>
+      Icon(icone, size: taille, color: couleur);
+}
+
+/// Un refus se voit par sa forme autant que par sa couleur (règle S12).
+class Refus extends StatelessWidget {
+  const Refus({super.key, required this.texte});
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: rougeClair,
+      border: Border.all(color: rouge, width: 2),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      spacing: 12,
+      children: [
+        const Icon(Icons.warning_amber, size: 40, color: rouge),
+        Expanded(
+          child: Text(
+            texte,
+            style: const TextStyle(fontSize: 18, color: rouge),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class Portrait extends StatelessWidget {
+  const Portrait({super.key, required this.photo, this.taille = 180});
+
+  final double taille;
+
+  final Uint8List? photo;
+
+  Widget get _vide => Icon(Icons.person, size: taille * 0.78, color: bleu);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: taille,
+    height: taille,
+    clipBehavior: Clip.antiAlias,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(color: bleuClair, shape: BoxShape.circle),
+    child: photo == null
+        ? _vide
+        : Image.memory(
+            photo!,
+            width: taille,
+            height: taille,
+            fit: BoxFit.cover,
+            semanticLabel: 'Photo',
+            errorBuilder: (_, _, _) => _vide,
+          ),
+  );
+}
+
+/// ✖ rouge à gauche, ✔ vert à droite, toujours à la même place.
+class OuiNon extends StatelessWidget {
+  const OuiNon({
+    super.key,
+    required this.oui,
+    required this.non,
+    required this.quandOui,
+    required this.quandNon,
+  });
+
+  final String oui;
+  final String non;
+  final VoidCallback? quandOui;
+  final VoidCallback? quandNon;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 16,
+    children: [
+      Expanded(
+        child: GrandBouton(
+          icone: Icons.close,
+          texte: non,
+          couleur: rouge,
+          action: quandNon,
+        ),
+      ),
+      Expanded(
+        child: GrandBouton(
+          icone: Icons.check,
+          texte: oui,
+          couleur: vert,
+          action: quandOui,
+        ),
+      ),
     ],
   );
 }

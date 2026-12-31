@@ -89,3 +89,33 @@ E19
 E20
   français : Tapez votre code secret.
   wolof    : (à écrire)
+E21
+  français : Touchez la personne à inviter ou à bloquer.
+  wolof    : (à écrire)
+E22
+  français : Il n’y a pas encore de membre dans la tontine.
+  wolof    : (à écrire)
+E23
+  français : {prenom}. Que voulez-vous faire ?
+  wolof    : (à écrire)
+E24
+  français : Montrez ce code à {prenom}. Il sert une seule fois.
+  wolof    : (à écrire)
+E25
+  français : {prenom} a scanné le code. Attendez un peu.
+  wolof    : (à écrire)
+E26
+  français : Ce code ne marche plus. Faites un nouveau code.
+  wolof    : (à écrire)
+E27
+  français : C’est fait. {prenom} est dans l’application.
+  wolof    : (à écrire)
+E28
+  français : Bloquer le téléphone de {prenom} ? Touchez le vert pour bloquer, le rouge pour revenir.
+  wolof    : (à écrire)
+E29
+  français : C’est fait. Le téléphone est bloqué. Pour un nouveau téléphone, montrez un nouveau code.
+  wolof    : (à écrire)
+E30
+  français : Vous ne pouvez pas faire cela. Parlez avec le responsable.
+  wolof    : (à écrire)

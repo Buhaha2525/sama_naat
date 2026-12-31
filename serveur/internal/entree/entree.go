@@ -144,6 +144,8 @@ type Invitation struct {
 	// Code manque si la fiche n'a pas de numéro de téléphone.
 	Code     string    `json:"code,omitempty"`
 	ExpireLe time.Time `json:"expire_le"`
+	// DureeS sert au compte à rebours, même si l'horloge du téléphone est fausse.
+	DureeS int `json:"duree_s"`
 }
 
 // Inviter crée le QR code d'un membre et annule le précédent. auteur est vide
@@ -162,7 +164,7 @@ func (s *Service) Inviter(ctx context.Context, auteur *uuid.UUID, membre uuid.UU
 		if err := q.RevokeInvitations(ctx, requetes.RevokeInvitationsParams{Now: now, MemberID: membre}); err != nil {
 			return err
 		}
-		inv = Invitation{Jeton: jeton(), ExpireLe: now.Add(DureeInvitation).UTC()}
+		inv = Invitation{Jeton: jeton(), ExpireLe: now.Add(DureeInvitation).UTC(), DureeS: int(DureeInvitation.Seconds())}
 		p := requetes.InsertInvitationParams{
 			MemberID: membre, CreatedBy: auteur, TokenHash: empreinte(inv.Jeton),
 			ExpiresAt: inv.ExpireLe, CreatedAt: now,
@@ -210,6 +212,89 @@ func (s *Service) BloquerMembre(ctx context.Context, auteur, membre uuid.UUID) (
 		return auditer(ctx, q, &auteur, m.TontineID, "telephones_bloques", "members", membre, map[string]any{"nombre": n})
 	})
 	return n, err
+}
+
+// MembreVu est une ligne de la liste du gérant.
+type MembreVu struct {
+	ID     uuid.UUID `json:"id"`
+	Prenom string    `json:"prenom"`
+	// NumeroFin : 4 derniers chiffres, pour distinguer deux prénoms identiques.
+	NumeroFin string `json:"numero_fin,omitempty"`
+	Photo     bool   `json:"photo"`
+	// Entre : l'application est ouverte sur un téléphone de ce membre.
+	Entre bool `json:"entre"`
+	Moi   bool `json:"moi"`
+}
+
+// Membres liste les membres d'une tontine, pour son responsable ou son gestionnaire.
+func (s *Service) Membres(ctx context.Context, auteur, tontine uuid.UUID) ([]MembreVu, error) {
+	q := requetes.New(s.pool)
+	ok, err := q.HasRole(ctx, requetes.HasRoleParams{
+		UserID: auteur, Roles: []string{"manager", "delegate", "admin"}, TontineID: tontine,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, refus(http.StatusForbidden, "interdit")
+	}
+	lignes, err := q.ListTontineMembers(ctx, requetes.ListTontineMembersParams{Viewer: auteur, TontineID: tontine})
+	if err != nil {
+		return nil, err
+	}
+	liste := make([]MembreVu, 0, len(lignes))
+	for _, l := range lignes {
+		v := MembreVu{ID: l.ID, Prenom: texte(l.FirstName), Photo: l.HasPhoto, Entre: l.HasDevice, Moi: l.IsMe}
+		if n := texte(l.Phone); len(n) > 4 {
+			v.NumeroFin = n[len(n)-4:]
+		}
+		liste = append(liste, v)
+	}
+	return liste, nil
+}
+
+// PhotoDuMembre rend la photo d'un membre au responsable ou au gestionnaire.
+func (s *Service) PhotoDuMembre(ctx context.Context, auteur, membre uuid.UUID) (Media, error) {
+	q := requetes.New(s.pool)
+	m, err := s.fiche(ctx, q, &auteur, membre, "manager", "delegate")
+	if err != nil {
+		return Media{}, err
+	}
+	if m.PhotoID == nil {
+		return Media{}, refus(http.StatusNotFound, "introuvable")
+	}
+	a, err := q.GetMedia(ctx, *m.PhotoID)
+	return Media{Cle: a.StorageKey, Type: a.MimeType}, err
+}
+
+// États d'une invitation, vus par celui qui montre le QR code.
+const (
+	EnAttente = "attente" // personne n'a encore scanné
+	Scannee   = "scannee" // le membre est en train d'entrer
+	Entree    = "entree"  // le membre est entré
+	Perimee   = "perimee" // expirée, annulée ou refusée : il faut un nouveau code
+)
+
+// EtatInvitation dit où en est la dernière invitation d'un membre.
+func (s *Service) EtatInvitation(ctx context.Context, auteur, membre uuid.UUID) (string, error) {
+	q := requetes.New(s.pool)
+	if _, err := s.fiche(ctx, q, &auteur, membre, "manager", "delegate"); err != nil {
+		return "", err
+	}
+	inv, err := q.GetLatestInvitation(ctx, membre)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return Perimee, nil
+	case err != nil:
+		return "", err
+	case inv.Outcome != nil && *inv.Outcome == "entered":
+		return Entree, nil
+	case inv.ClosedAt != nil || inv.RevokedAt != nil || !s.Now().Before(inv.ExpiresAt):
+		return Perimee, nil
+	case inv.ClaimedAt != nil:
+		return Scannee, nil
+	}
+	return EnAttente, nil
 }
 
 // fiche lit un membre et vérifie que l'auteur a l'un des rôles dans sa tontine.

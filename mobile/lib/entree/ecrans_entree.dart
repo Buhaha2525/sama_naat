@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../gestion/ecrans_gestion.dart';
 import '../voix/messages.dart';
 import 'composants.dart';
 import 'entree.dart';
@@ -45,67 +46,19 @@ class EcransEntree extends StatelessWidget {
     listenable: entree,
     builder: (context, _) {
       final e = entree;
+      if (e.gestion case final gestion?) return EcransGestion(gestion: gestion);
       final retour = switch (e.etape) {
         Etape.scanner => e.changerDeLangue,
         Etape.codeGerant || Etape.numero || Etape.codeSms => e.revenirAuScanner,
         _ => null,
       };
-      return PopScope(
-        canPop: retour == null,
-        onPopInvokedWithResult: (parti, _) {
-          if (!parti) retour?.call();
-        },
-        child: Scaffold(
-          backgroundColor: Colors.white,
-          appBar: AppBar(
-            backgroundColor: bleu,
-            foregroundColor: Colors.white,
-            toolbarHeight: 64,
-            automaticallyImplyLeading: false,
-            leading: retour == null
-                ? null
-                : IconButton(
-                    onPressed: retour,
-                    icon: const Icon(Icons.arrow_back, size: 32),
-                    tooltip: 'Retour',
-                  ),
-            title: Text(_titre(e.etape)),
-            actions: [
-              IconButton(
-                onPressed: e.ecouter,
-                icon: const Icon(Icons.volume_up, size: 36),
-                tooltip: 'Écouter',
-              ),
-              const SizedBox(width: 8),
-            ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(4),
-              child: e.occupe
-                  ? const LinearProgressIndicator(minHeight: 4)
-                  : const SizedBox(height: 4),
-            ),
-          ),
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, place) => SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: place.maxHeight - 40),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 20,
-                    children: [
-                      if (e.erreur case final erreur?)
-                        _Refus(texte: erreur.texte(e.valeurs)),
-                      ..._corps(e),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+      return PageVocale(
+        titre: _titre(e.etape),
+        retour: retour,
+        ecouter: e.ecouter,
+        occupe: e.occupe,
+        refus: e.erreur?.texte(e.valeurs),
+        enfants: _corps(e),
       );
     },
   );
@@ -120,7 +73,7 @@ class EcransEntree extends StatelessWidget {
     Etape.consentement => 'Votre accord',
     Etape.choisirSecret || Etape.repeterSecret => 'Code secret',
     Etape.ouvrir => 'Ouvrir',
-    Etape.accueil => 'Bienvenue',
+    Etape.accueil || Etape.gestion => 'Bienvenue',
     Etape.arret => 'Arrêt',
   };
 
@@ -128,8 +81,8 @@ class EcransEntree extends StatelessWidget {
     final libre = !e.occupe;
     return switch (e.etape) {
       Etape.langue => [
-        const _Image(Icons.record_voice_over),
-        const _Texte('Choisissez votre langue'),
+        const GrandeImage(Icons.record_voice_over),
+        const Texte('Choisissez votre langue'),
         GrandBouton(
           icone: Icons.volume_up,
           texte: 'Wolof',
@@ -143,7 +96,7 @@ class EcransEntree extends StatelessWidget {
         ),
       ],
       Etape.scanner => [
-        const _Texte('Placez le code du gérant dans le cadre.'),
+        const Texte('Placez le code du gérant dans le cadre.'),
         AspectRatio(
           aspectRatio: 1,
           child: Container(
@@ -164,7 +117,7 @@ class EcransEntree extends StatelessWidget {
         ),
       ],
       Etape.codeGerant => [
-        const _Texte('Tapez les 6 chiffres donnés par votre gérant.'),
+        const Texte('Tapez les 6 chiffres donnés par votre gérant.'),
         PaveChiffres(
           key: const ValueKey(Etape.codeGerant),
           longueur: 6,
@@ -173,7 +126,7 @@ class EcransEntree extends StatelessWidget {
         ),
       ],
       Etape.numero => [
-        const _Texte('Tapez votre numéro de téléphone. +221'),
+        const Texte('Tapez votre numéro de téléphone. +221'),
         PaveChiffres(
           key: const ValueKey(Etape.numero),
           longueur: 9,
@@ -182,7 +135,7 @@ class EcransEntree extends StatelessWidget {
         ),
       ],
       Etape.codeSms => [
-        _Texte(
+        Texte(
           'Tapez les 4 chiffres reçus par SMS'
           '${e.numeroFin == null ? '' : ' au numéro qui finit par ${e.numeroFin}'}.',
         ),
@@ -203,11 +156,11 @@ class EcransEntree extends StatelessWidget {
         ),
       ],
       Etape.cestToi => [
-        Center(child: _Portrait(photo: e.photo)),
-        if (e.fiche.prenom case final prenom?) _Texte(prenom, taille: 32),
-        if (e.fiche.tontine case final tontine?) _Texte(tontine),
-        if (e.fiche.responsable case final gerant?) _Texte('Gérant : $gerant'),
-        _OuiNon(
+        Center(child: Portrait(photo: e.photo)),
+        if (e.fiche.prenom case final prenom?) Texte(prenom, taille: 32),
+        if (e.fiche.tontine case final tontine?) Texte(tontine),
+        if (e.fiche.responsable case final gerant?) Texte('Gérant : $gerant'),
+        OuiNon(
           oui: 'Oui, c’est moi',
           non: 'Non',
           quandOui: libre ? e.cestMoi : null,
@@ -223,11 +176,11 @@ class EcransEntree extends StatelessWidget {
             Icon(Icons.payments_outlined, size: 64, color: bleu),
           ],
         ),
-        const _Texte(
+        const Texte(
           'L’application garde votre photo, votre prénom et vos paiements, '
           'pour que tout le monde sache qui a payé.',
         ),
-        _OuiNon(
+        OuiNon(
           oui: 'Oui, d’accord',
           non: 'Non',
           quandOui: libre ? () => e.repondreConsentement(accepte: true) : null,
@@ -235,8 +188,8 @@ class EcransEntree extends StatelessWidget {
         ),
       ],
       Etape.choisirSecret => [
-        const _Image(Icons.lock_outline, taille: 64),
-        const _Texte('Choisissez un code secret de 4 chiffres.'),
+        const GrandeImage(Icons.lock_outline, taille: 64),
+        const Texte('Choisissez un code secret de 4 chiffres.'),
         PaveChiffres(
           key: const ValueKey(Etape.choisirSecret),
           longueur: 4,
@@ -245,8 +198,8 @@ class EcransEntree extends StatelessWidget {
         ),
       ],
       Etape.repeterSecret => [
-        const _Image(Icons.repeat, taille: 64),
-        const _Texte('Tapez encore le même code secret.'),
+        const GrandeImage(Icons.repeat, taille: 64),
+        const Texte('Tapez encore le même code secret.'),
         PaveChiffres(
           key: const ValueKey(Etape.repeterSecret),
           longueur: 4,
@@ -263,8 +216,8 @@ class EcransEntree extends StatelessWidget {
             action: libre ? e.ouvrirParBiometrie : null,
           )
         else
-          const _Image(Icons.lock_outline, taille: 64),
-        const _Texte('Tapez votre code secret.'),
+          const GrandeImage(Icons.lock_outline, taille: 64),
+        const Texte('Tapez votre code secret.'),
         PaveChiffres(
           key: const ValueKey(Etape.ouvrir),
           longueur: 4,
@@ -274,19 +227,25 @@ class EcransEntree extends StatelessWidget {
         ),
       ],
       // Provisoire : l'accueil du membre a sa propre carte.
-      Etape.accueil => [
-        const _Image(Icons.check_circle, couleur: vert),
-        _Texte(Message.bienvenue.texte(e.valeurs), taille: 24),
+      Etape.accueil || Etape.gestion => [
+        const GrandeImage(Icons.check_circle, couleur: vert),
+        Texte(Message.bienvenue.texte(e.valeurs), taille: 24),
+        if (e.gerees.isNotEmpty)
+          GrandBouton(
+            icone: Icons.groups,
+            texte: 'Les membres',
+            action: e.ouvrirGestion,
+          ),
       ],
       Etape.arret => [
-        _Image(
+        GrandeImage(
           e.motifArret == Message.accesBloque ||
                   e.motifArret == Message.telephoneFerme
               ? Icons.lock
               : Icons.qr_code_2,
           couleur: rouge,
         ),
-        _Texte(e.motifArret.texte(), taille: 22),
+        Texte(e.motifArret.texte(), taille: 22),
         GrandBouton(
           icone: Icons.qr_code_scanner,
           texte: 'Scanner un autre code',
@@ -295,126 +254,6 @@ class EcransEntree extends StatelessWidget {
       ],
     };
   }
-}
-
-class _Texte extends StatelessWidget {
-  const _Texte(this.texte, {this.taille = 20});
-
-  final String texte;
-  final double taille;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    texte,
-    textAlign: TextAlign.center,
-    style: TextStyle(fontSize: taille, color: bleu),
-  );
-}
-
-class _Image extends StatelessWidget {
-  const _Image(this.icone, {this.couleur = bleu, this.taille = 112});
-
-  final IconData icone;
-  final Color couleur;
-  final double taille;
-
-  @override
-  Widget build(BuildContext context) =>
-      Icon(icone, size: taille, color: couleur);
-}
-
-/// Un refus se voit par sa forme autant que par sa couleur (règle S12).
-class _Refus extends StatelessWidget {
-  const _Refus({required this.texte});
-
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: rougeClair,
-      border: Border.all(color: rouge, width: 2),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      spacing: 12,
-      children: [
-        const Icon(Icons.warning_amber, size: 40, color: rouge),
-        Expanded(
-          child: Text(
-            texte,
-            style: const TextStyle(fontSize: 18, color: rouge),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _Portrait extends StatelessWidget {
-  const _Portrait({required this.photo});
-
-  final Uint8List? photo;
-
-  static const _vide = Icon(Icons.person, size: 140, color: bleu);
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 180,
-    height: 180,
-    clipBehavior: Clip.antiAlias,
-    alignment: Alignment.center,
-    decoration: const BoxDecoration(color: bleuClair, shape: BoxShape.circle),
-    child: photo == null
-        ? _vide
-        : Image.memory(
-            photo!,
-            width: 180,
-            height: 180,
-            fit: BoxFit.cover,
-            semanticLabel: 'Photo',
-            errorBuilder: (_, _, _) => _vide,
-          ),
-  );
-}
-
-/// ✖ rouge à gauche, ✔ vert à droite, toujours à la même place.
-class _OuiNon extends StatelessWidget {
-  const _OuiNon({
-    required this.oui,
-    required this.non,
-    required this.quandOui,
-    required this.quandNon,
-  });
-
-  final String oui;
-  final String non;
-  final VoidCallback? quandOui;
-  final VoidCallback? quandNon;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    spacing: 16,
-    children: [
-      Expanded(
-        child: GrandBouton(
-          icone: Icons.close,
-          texte: non,
-          couleur: rouge,
-          action: quandNon,
-        ),
-      ),
-      Expanded(
-        child: GrandBouton(
-          icone: Icons.check,
-          texte: oui,
-          couleur: vert,
-          action: quandOui,
-        ),
-      ),
-    ],
-  );
 }
 
 /// Sur iPhone, seul un vrai champ de texte fait apparaître le code du SMS

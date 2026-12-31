@@ -23,6 +23,7 @@ dependencies:
   smart_auth: ^4.0.1
   crypto: ^3.0.8
   local_auth_android: ^2.4.0
+  qr: ^4.0.1
 
 dev_dependencies:
   flutter_test:

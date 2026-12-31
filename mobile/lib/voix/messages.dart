@@ -67,7 +67,25 @@ enum Message {
   dejaMembre(
     'E19',
     'Ce numéro est déjà dans la tontine. Parlez avec le gérant.',
-  );
+  ),
+
+  // Écrans du gérant.
+  membres('E21', 'Touchez la personne à inviter ou à bloquer.'),
+  aucunMembre('E22', 'Il n’y a pas encore de membre dans la tontine.'),
+  ficheMembre('E23', '{prenom}. Que voulez-vous faire ?'),
+  montrerCode('E24', 'Montrez ce code à {prenom}. Il sert une seule fois.'),
+  codeScanne('E25', '{prenom} a scanné le code. Attendez un peu.'),
+  codePerime('E26', 'Ce code ne marche plus. Faites un nouveau code.'),
+  membreEntre('E27', 'C’est fait. {prenom} est dans l’application.'),
+  confirmerBlocage(
+    'E28',
+    'Bloquer le téléphone de {prenom} ? Touchez le vert pour bloquer, le rouge pour revenir.',
+  ),
+  membreBloque(
+    'E29',
+    'C’est fait. Le téléphone est bloqué. Pour un nouveau téléphone, montrez un nouveau code.',
+  ),
+  interdit('E30', 'Vous ne pouvez pas faire cela. Parlez avec le responsable.');
 
   const Message(this.fichier, this.francais);
 

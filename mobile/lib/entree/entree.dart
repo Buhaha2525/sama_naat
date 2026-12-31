@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 
 import '../acces/acces.dart';
 import '../acces/biometrie.dart';
 import '../base/base_locale.dart';
+import '../gestion/gestion.dart';
 import '../reseau/api.dart';
 import '../voix/messages.dart';
 import '../voix/voix.dart';
@@ -25,6 +25,9 @@ enum Etape {
   repeterSecret,
   ouvrir,
   accueil,
+
+  /// Le gérant invite ou bloque un membre : voir [Entree.gestion].
+  gestion,
 
   /// Refus : seul un nouveau QR code permet de continuer.
   arret,
@@ -76,6 +79,12 @@ class Entree extends ChangeNotifier {
   Uint8List? photo;
   bool biometriePossible = false;
 
+  /// Tontines où cette personne peut inviter. Vide pour un simple membre.
+  List<TontineGeree> gerees = const [];
+
+  /// Présent pendant [Etape.gestion] seulement.
+  Gestion? gestion;
+
   Uint8List? _prenomDit;
   String? _entree;
   String? _secret;
@@ -100,7 +109,7 @@ class Entree extends ChangeNotifier {
         Etape.repeterSecret => Message.repeterSecret,
         Etape.ouvrir =>
           biometriePossible ? Message.ouvrir : Message.ouvrirSecret,
-        Etape.accueil => Message.bienvenue,
+        Etape.accueil || Etape.gestion => Message.bienvenue,
         Etape.arret => motifArret,
       };
 
@@ -121,6 +130,7 @@ class Entree extends ChangeNotifier {
   @override
   void dispose() {
     _ferme = true;
+    gestion?.dispose();
     unawaited(lecteurSms.arreter());
     unawaited(voix.taire());
     super.dispose();
@@ -132,6 +142,8 @@ class Entree extends ChangeNotifier {
 
   void _aller(Etape suivante) {
     if (_ferme) return;
+    gestion?.dispose();
+    gestion = null;
     etape = suivante;
     erreur = null;
     _changer();
@@ -165,11 +177,7 @@ class Entree extends ChangeNotifier {
       _refuser(e.code);
     } on Exception catch (e) {
       debugPrint('$e');
-      final horsLigne =
-          e is SocketException ||
-          e is TimeoutException ||
-          e is http.ClientException;
-      _signaler(horsLigne ? Message.pasInternet : Message.panne);
+      _signaler(estHorsLigne(e) ? Message.pasInternet : Message.panne);
     } finally {
       occupe = false;
       _changer();
@@ -200,6 +208,9 @@ class Entree extends ChangeNotifier {
     final profil = await base.lireReglage('profil');
     if (profil != null) {
       fiche = Fiche.fromJson(jsonDecode(profil) as Map<String, Object?>);
+    }
+    if (await base.lireReglage('gerees') case final texte?) {
+      gerees = TontineGeree.liste(jsonDecode(texte));
     }
     unawaited(_prevenirDuBlocage());
     if (await acces.session() == null) return _aller(Etape.langue);
@@ -252,16 +263,42 @@ class Entree extends ChangeNotifier {
     final session = await acces.session();
     if (session == null) return;
     try {
-      await api.verifierSession(session);
+      final tontines = await api.tontinesGerees(session);
+      if (_ferme || await acces.session() != session) return;
+      gerees = tontines;
+      await base.ecrireReglage('gerees', jsonEncode(tontines));
+      _changer();
     } on ErreurApi catch (e) {
       if (e.statut != 401 || !e.code.startsWith('session_')) return;
-      // La personne a pu entrer de nouveau pendant la demande.
-      if (await acces.session() != session) return;
-      await acces.fermer();
-      _arreter(Message.telephoneFerme);
+      await _fermerSession(session);
     } on Exception catch (e) {
       debugPrint('session non vérifiée : $e');
     }
+  }
+
+  Future<void> _fermerSession(String session) async {
+    // La personne a pu entrer de nouveau pendant la demande.
+    if (await acces.session() != session) return;
+    await acces.fermer();
+    _arreter(Message.telephoneFerme);
+  }
+
+  /// Écrans du gérant : inviter un membre, ou bloquer un téléphone perdu.
+  Future<void> ouvrirGestion() async {
+    final session = await acces.session();
+    if (_ferme || session == null || etape != Etape.accueil) return;
+    etape = Etape.gestion;
+    gestion = Gestion(
+      api: api,
+      session: session,
+      tontines: gerees,
+      dire: (message, valeurs) =>
+          voix.dire(message, langue: langue, valeurs: valeurs),
+      quitter: () => _aller(Etape.accueil),
+      sessionFermee: () => _fermerSession(session),
+    );
+    _changer();
+    await gestion!.charger();
   }
 
   // ---- Entrée ----
@@ -386,6 +423,9 @@ class Entree extends ChangeNotifier {
           'profil',
           jsonEncode({'prenom': fiche.prenom, 'tontine': fiche.tontine}),
         );
+        // Une autre personne a pu gérer une tontine sur ce téléphone.
+        gerees = const [];
+        await base.ecrireReglage('gerees', '[]');
         _entree = null;
         _aller(Etape.choisirSecret);
       });
@@ -418,5 +458,6 @@ class Entree extends ChangeNotifier {
     _secret = null;
     await acces.definirSecret(code);
     _aller(Etape.accueil);
+    unawaited(_verifierSession());
   });
 }

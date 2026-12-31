@@ -121,6 +121,21 @@ FROM members m JOIN tontines t ON t.id = m.tontine_id
 WHERE m.user_id = $1 AND m.left_at IS NULL
 ORDER BY t.created_at, t.id;
 
+-- name: ListTontineMembers :many
+SELECT m.id, m.first_name, (m.photo_id IS NOT NULL)::boolean AS has_photo,
+       coalesce(u.phone, m.phone) AS phone,
+       coalesce(m.user_id = @viewer::uuid, false)::boolean AS is_me,
+       EXISTS (SELECT 1 FROM devices d
+               WHERE d.user_id = m.user_id AND d.blocked_at IS NULL AND d.session_hash IS NOT NULL) AS has_device
+FROM members m
+LEFT JOIN users u ON u.id = m.user_id
+WHERE m.tontine_id = @tontine_id AND m.left_at IS NULL
+ORDER BY m.first_name NULLS LAST, m.created_at, m.id;
+
+-- name: GetLatestInvitation :one
+SELECT expires_at, claimed_at, revoked_at, closed_at, outcome FROM invitations
+WHERE member_id = $1 ORDER BY created_at DESC LIMIT 1;
+
 -- name: HasRole :one
 SELECT EXISTS (SELECT 1 FROM user_roles
                WHERE user_id = @user_id AND role_code = ANY (@roles::text[])

@@ -29,8 +29,11 @@ func (s *serveur) routesEntree(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /v1/moi", s.avecSession(s.moi))
 	mux.HandleFunc("POST /v1/moi/blocage", s.avecSession(s.bloquerCeTelephone))
-	mux.HandleFunc("POST /v1/membres/{id}/invitation", s.avecSession(s.inviter))
-	mux.HandleFunc("POST /v1/membres/{id}/blocage", s.avecSession(s.bloquerMembre))
+	mux.HandleFunc("GET /v1/tontines/{id}/membres", s.avecSession(s.avecID(s.membres)))
+	mux.HandleFunc("GET /v1/membres/{id}/photo", s.avecSession(s.avecID(s.photoDuMembre)))
+	mux.HandleFunc("GET /v1/membres/{id}/invitation", s.avecSession(s.avecID(s.etatInvitation)))
+	mux.HandleFunc("POST /v1/membres/{id}/invitation", s.avecSession(s.avecID(s.inviter)))
+	mux.HandleFunc("POST /v1/membres/{id}/blocage", s.avecSession(s.avecID(s.bloquerMembre)))
 }
 
 // echec répond à un refus prévu, ou cache une panne derrière erreur_interne.
@@ -130,19 +133,23 @@ func (s *serveur) mediaDeLaFiche(lequel string) http.HandlerFunc {
 			s.echec(w, r, err)
 			return
 		}
-		// OpenInRoot empêche une clé comme « ../../etc/passwd » de sortir du dossier.
-		f, err := os.OpenInRoot(s.dossierMedias, m.Cle)
-		if err != nil {
-			s.journal.Error("fichier absent", "cle", m.Cle, "erreur", err)
-			s.erreur(w, r, http.StatusNotFound, "introuvable")
-			return
-		}
-		defer f.Close()
-		w.Header().Set("Content-Type", m.Type)
-		w.WriteHeader(http.StatusOK)
-		if _, err := io.Copy(w, f); err != nil {
-			s.journal.Warn("fichier non envoyé", "erreur", err)
-		}
+		s.envoyerMedia(w, r, m)
+	}
+}
+
+func (s *serveur) envoyerMedia(w http.ResponseWriter, r *http.Request, m entree.Media) {
+	// OpenInRoot empêche une clé comme « ../../etc/passwd » de sortir du dossier.
+	f, err := os.OpenInRoot(s.dossierMedias, m.Cle)
+	if err != nil {
+		s.journal.Error("fichier absent", "cle", m.Cle, "erreur", err)
+		s.erreur(w, r, http.StatusNotFound, "introuvable")
+		return
+	}
+	defer f.Close()
+	w.Header().Set("Content-Type", m.Type)
+	w.WriteHeader(http.StatusOK)
+	if _, err := io.Copy(w, f); err != nil {
+		s.journal.Warn("fichier non envoyé", "erreur", err)
 	}
 }
 
@@ -201,13 +208,47 @@ func (s *serveur) bloquerCeTelephone(w http.ResponseWriter, r *http.Request, ses
 	s.json(w, http.StatusOK, map[string]string{"statut": "ok"})
 }
 
-func (s *serveur) inviter(w http.ResponseWriter, r *http.Request, ses entree.Session) {
-	id, err := uuid.Parse(r.PathValue("id"))
+// avecID lit l'identifiant du chemin. Un identifiant mal formé n'existe pas.
+func (s *serveur) avecID(suite func(http.ResponseWriter, *http.Request, entree.Session, uuid.UUID)) func(http.ResponseWriter, *http.Request, entree.Session) {
+	return func(w http.ResponseWriter, r *http.Request, ses entree.Session) {
+		id, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			s.erreur(w, r, http.StatusNotFound, "introuvable")
+			return
+		}
+		suite(w, r, ses, id)
+	}
+}
+
+func (s *serveur) membres(w http.ResponseWriter, r *http.Request, ses entree.Session, tontine uuid.UUID) {
+	liste, err := s.entree.Membres(r.Context(), ses.Utilisateur, tontine)
 	if err != nil {
-		s.erreur(w, r, http.StatusNotFound, "introuvable")
+		s.echec(w, r, err)
 		return
 	}
-	inv, err := s.entree.Inviter(r.Context(), &ses.Utilisateur, id)
+	s.json(w, http.StatusOK, map[string]any{"membres": liste})
+}
+
+func (s *serveur) photoDuMembre(w http.ResponseWriter, r *http.Request, ses entree.Session, membre uuid.UUID) {
+	m, err := s.entree.PhotoDuMembre(r.Context(), ses.Utilisateur, membre)
+	if err != nil {
+		s.echec(w, r, err)
+		return
+	}
+	s.envoyerMedia(w, r, m)
+}
+
+func (s *serveur) etatInvitation(w http.ResponseWriter, r *http.Request, ses entree.Session, membre uuid.UUID) {
+	etat, err := s.entree.EtatInvitation(r.Context(), ses.Utilisateur, membre)
+	if err != nil {
+		s.echec(w, r, err)
+		return
+	}
+	s.json(w, http.StatusOK, map[string]string{"etat": etat})
+}
+
+func (s *serveur) inviter(w http.ResponseWriter, r *http.Request, ses entree.Session, membre uuid.UUID) {
+	inv, err := s.entree.Inviter(r.Context(), &ses.Utilisateur, membre)
 	if err != nil {
 		s.echec(w, r, err)
 		return
@@ -215,13 +256,8 @@ func (s *serveur) inviter(w http.ResponseWriter, r *http.Request, ses entree.Ses
 	s.json(w, http.StatusCreated, inv)
 }
 
-func (s *serveur) bloquerMembre(w http.ResponseWriter, r *http.Request, ses entree.Session) {
-	id, err := uuid.Parse(r.PathValue("id"))
-	if err != nil {
-		s.erreur(w, r, http.StatusNotFound, "introuvable")
-		return
-	}
-	n, err := s.entree.BloquerMembre(r.Context(), ses.Utilisateur, id)
+func (s *serveur) bloquerMembre(w http.ResponseWriter, r *http.Request, ses entree.Session, membre uuid.UUID) {
+	n, err := s.entree.BloquerMembre(r.Context(), ses.Utilisateur, membre)
 	if err != nil {
 		s.echec(w, r, err)
 		return

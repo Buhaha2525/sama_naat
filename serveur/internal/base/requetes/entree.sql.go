@@ -150,6 +150,32 @@ func (q *Queries) DeleteOldEntryFailures(ctx context.Context, failedAt time.Time
 	return err
 }
 
+const getLatestInvitation = `-- name: GetLatestInvitation :one
+SELECT expires_at, claimed_at, revoked_at, closed_at, outcome FROM invitations
+WHERE member_id = $1 ORDER BY created_at DESC LIMIT 1
+`
+
+type GetLatestInvitationRow struct {
+	ExpiresAt time.Time
+	ClaimedAt *time.Time
+	RevokedAt *time.Time
+	ClosedAt  *time.Time
+	Outcome   *string
+}
+
+func (q *Queries) GetLatestInvitation(ctx context.Context, memberID uuid.UUID) (GetLatestInvitationRow, error) {
+	row := q.db.QueryRow(ctx, getLatestInvitation, memberID)
+	var i GetLatestInvitationRow
+	err := row.Scan(
+		&i.ExpiresAt,
+		&i.ClaimedAt,
+		&i.RevokedAt,
+		&i.ClosedAt,
+		&i.Outcome,
+	)
+	return i, err
+}
+
 const getManagerName = `-- name: GetManagerName :one
 SELECT m.first_name
 FROM user_roles r
@@ -440,6 +466,59 @@ func (q *Queries) ListMemberships(ctx context.Context, userID *uuid.UUID) ([]Lis
 			&i.TontineID,
 			&i.TontineName,
 			&i.Roles,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTontineMembers = `-- name: ListTontineMembers :many
+SELECT m.id, m.first_name, (m.photo_id IS NOT NULL)::boolean AS has_photo,
+       coalesce(u.phone, m.phone) AS phone,
+       coalesce(m.user_id = $1::uuid, false)::boolean AS is_me,
+       EXISTS (SELECT 1 FROM devices d
+               WHERE d.user_id = m.user_id AND d.blocked_at IS NULL AND d.session_hash IS NOT NULL) AS has_device
+FROM members m
+LEFT JOIN users u ON u.id = m.user_id
+WHERE m.tontine_id = $2 AND m.left_at IS NULL
+ORDER BY m.first_name NULLS LAST, m.created_at, m.id
+`
+
+type ListTontineMembersParams struct {
+	Viewer    uuid.UUID
+	TontineID uuid.UUID
+}
+
+type ListTontineMembersRow struct {
+	ID        uuid.UUID
+	FirstName *string
+	HasPhoto  bool
+	Phone     *string
+	IsMe      bool
+	HasDevice bool
+}
+
+func (q *Queries) ListTontineMembers(ctx context.Context, arg ListTontineMembersParams) ([]ListTontineMembersRow, error) {
+	rows, err := q.db.Query(ctx, listTontineMembers, arg.Viewer, arg.TontineID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTontineMembersRow
+	for rows.Next() {
+		var i ListTontineMembersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FirstName,
+			&i.HasPhoto,
+			&i.Phone,
+			&i.IsMe,
+			&i.HasDevice,
 		); err != nil {
 			return nil, err
 		}

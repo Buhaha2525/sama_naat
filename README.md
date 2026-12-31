@@ -39,14 +39,18 @@ Essayer sur l'ordinateur, sans fournisseur de SMS :
 ```bash
 echo "SMS_MODE=simule" >> .env        # une seule fois
 docker compose up -d --build
-docker compose exec api api demo      # tontine d'essai : affiche deux QR codes et leurs codes
+docker compose exec api api demo      # tontine d'essai : affiche les QR codes de Khady (responsable) et de Sira
 docker compose logs -f api            # le code du SMS s'affiche ici
 ```
+
+Khady entrée, l'écran d'accueil lui montre « Les membres » : elle affiche le QR code de Sira, ou bloque son téléphone perdu. La personne qui essaie a besoin de deux téléphones, un pour chacune.
 
 `api inviter IDENTIFIANT_DU_MEMBRE` refait un QR code, par exemple pour le premier responsable d'une tontine.
 
 | Adresse | Qui | Rôle |
 |---|---|---|
+| `GET /v1/tontines/{id}/membres`, `/v1/membres/{id}/photo` | Responsable, gestionnaire | Liste des membres, avec ceux qui ont déjà l'application |
+| `GET /v1/membres/{id}/invitation` | Responsable, gestionnaire | `attente`, `scannee`, `entree` ou `perimee` |
 | `POST /v1/membres/{id}/invitation` | Responsable, gestionnaire | Crée le QR code et annule le précédent |
 | `POST /v1/membres/{id}/blocage` | Responsable | Téléphone perdu : ferme les téléphones du membre |
 | `POST /v1/entree` | Tous | Échange le QR code, ou les 6 chiffres, contre une entrée |
