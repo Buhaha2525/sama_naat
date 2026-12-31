@@ -19,7 +19,7 @@ const ANCIENS={1:[['Aminata',100000]],2:[['Ousmane',50000],['Sokhna',50000]],3:[
 const recuAu=q=>Object.keys(ANCIENS).find(t=>ANCIENS[t].some(x=>x[0]===q));
 const SANS=['Moussa']; // sans smartphone : carte avec QR code
 const MOTIFS={garde:[['Le membre s’est trompé','Après discussion avec les deux'],['Preuve vue','Reçu, message ou témoin'],['Autre motif','Dire le motif avec la voix']],annule:[['Erreur de saisie','Mauvais membre ou montant'],['Argent non reçu','La trésorière n’a pas l’argent'],['Autre motif','Dire le motif avec la voix']]};
-const DEPART={awaM:0,aConf:0,conteste:0,conMoyen:'main',choix:'garde',motif:null,litige:null,luM:0,luT:0,refaire:0,extra:0,mobile:0,rep:[],repOK:false,remis:[],recus:{},page:0,qui:'Awa',moyen:'main',montant:DU,part:0,code:'',cpt:{10000:0,5000:0,2000:0,1000:0},attente:[],apres:'encaisser',cat:'semaine',partOK:0,cr:{nom:'',m:5000,f:'semaine',g:[],t:'tour',d:6,plus:0},appele:'Fatou',filtre:'tous',tourV:TOUR,rappel:0,gerant:0,nouv:['Sira'],inv:{},numInv:0,entres:[],arrive:null,faux:0};
+const DEPART={awaM:0,aConf:0,conteste:0,conMoyen:'main',choix:'garde',motif:null,litige:null,luM:0,luT:0,refaire:0,extra:0,mobile:0,rep:[],repOK:false,remis:[],recus:{},page:0,qui:'Awa',moyen:'main',montant:DU,part:0,code:'',cpt:{10000:0,5000:0,2000:0,1000:0},attente:[],apres:'encaisser',cat:'semaine',partOK:0,cr:{nom:'',m:5000,f:'semaine',g:[],t:'tour',d:6,plus:0},appele:'Fatou',lang:'wo',filtre:'tous',tourV:TOUR,rappel:0,gerant:0,nouv:['Sira'],inv:{},numInv:0,entres:[],arrive:null,faux:0};
 const CR={nom:'Marché Sandaga',m:5000,f:'semaine',g:['Awa','Mariama','Moussa','Khady'],t:'tour',d:6,plus:0};
 const CRE={...CR,nom:'Épargne Sandaga',t:'epargne',plus:1};
 const TYPES=[['tour','cycle','Chacun son tour','À chaque tour, une ou plusieurs personnes reçoivent'],['epargne','coffre','Épargne et partage','On garde l’argent, puis chacun reprend sa part'],['fete','cal','Fête ou événement','Tabaski, mariage, baptême : l’argent sort ce jour-là'],['aide','benef','Caisse d’entraide','L’argent aide un membre en cas de coup dur'],['libre','micro','Autre règle','Dites votre règle avec votre voix']];
@@ -42,6 +42,21 @@ const qrDe=g=>{let d='',s=g;const oeil=(x,y)=>`M${x} ${y}h7v7h-7zM${x+1} ${y+1}v
 for(let y=0;y<25;y++)for(let x=0;x<25;x++){s=(s*1103+12345)%65536;if((x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16))continue;if(s%100<48)d+=`M${x} ${y}h1v1h-1z`}
 return d+oeil(0,0)+oeil(18,0)+oeil(0,18)};
 const QRD=qrDe(7), QRI=CODES.map(Number).map(n=>qrDe(n%65536));
+// ---- Voix en wolof : enregistrements numérotés (voir voix_messages.py). Vide = voix française provisoire.
+const SONS_URL='';
+const mSon=t=>{const n=+String(t).replace(/\D/g,''),q=Math.floor(n/5000),k=n%5000;if(!n||n%1000||q>20)return null;return [...(q?['J'+String(q).padStart(2,'0')]:[]),...(q&&k?['AK']:[]),...(k?['K'+k/1000]:[])]};
+const X='([\\d\u00a0 ]+)';
+const WO=[['Bienvenue. Choisissez votre langue','P01'],['Entrez votre numéro','P02'],['Placez le code du gérant','P03'],['Entrez le code à 4','P04'],['(?:Ce code est faux|Tapez les 6)','P05'],['.*est-ce bien vous','P06'],['Bienvenue .* Vous êtes membre','P07'],['Ce code ne marche plus. Demandez','P08'],
+['Vous devez '+X+' francs à Fatou, avant','P09 $'],['Vous êtes à jour','P10'],['Vous devez .* Choisissez comment','P11'],['Remettez l’argent à Fatou','P12'],['Envoyez l’argent à Fatou','P13'],['Fatou a enregistré '+X+' francs reçus de vous','P14 $ P15'],['Paiement confirmé. .*reçu '+X+' francs','P16 $'],['Vous avez répondu non. La gérante','P17'],['Votre tour est prévu le 17 janvier','P18'],['Fatou dit vous avoir remis '+X+' francs','P19 $ P20'],['.*, Fatou vous a remis '+X+' francs','P19 $ P20'],['C’est confirmé. Vous avez reçu','P21'],['Vous avez répondu non. Khady et Fatou','P22'],
+['(?:Tour 6.: )?19 membres sur 20 ont payé','P23'],['Tour 6.: tout le monde a payé','P24'],['Tour ([1-5]).: tout le monde a payé','T$ P24'],
+['Votre caisse contient '+X+' francs','P25 $'],['Qui vous donne l’argent','P26'],['Montant donné par .*: '+X+' francs','P27 $'],['.* vous donne '+X+' francs. Est-ce','P27 $ P15'],['Posez votre doigt','P28'],['Paiement enregistré','P29'],['Pas de réseau. Le paiement est gardé','P30'],['Touchez la personne à qui vous remettez','P31'],['Remettez '+X+' francs à','P32 $'],
+['Tout le monde a payé. Vous pouvez','P33'],['Awa conteste un paiement. Touchez','P34'],['Fatou a enregistré .* puis décidez','P35'],['Il reste 0 francs','P37'],['Il reste '+X+' francs à répartir','P36 $'],['Combien reçoit','P38'],['.* francs\\. Est-ce exact','P39'],['Répartition validée','P40'],['Montrez ce code à','P41'],['Dites ces chiffres à','P42 #'],['Le code de .* ne marche plus','P43'],['Voici les membres','P44']].map(([m,k])=>[new RegExp('^'+m),k.split(' ')]);
+const woDe=t=>{const x=WO.find(([m])=>m.test(t));if(!x)return null;const a=x[0].exec(t)[1];let o=[];for(const k of x[1]){const p=k==='$'?mSon(a):k==='#'?(t.split(':').slice(1).join('').match(/\d/g)||[]).map(d=>'C'+d):[k.replace('$',a)];if(!p)return null;o=o.concat(p)}return o};
+let AC=null,SONS=null,ENCOURS=[],TOURV=0; // lecture des enregistrements
+const taire=()=>{TOURV++;ENCOURS.forEach(x=>{try{x.stop()}catch(e){}});ENCOURS=[];try{window.speechSynthesis.cancel()}catch(e){}};
+const charger=()=>SONS||(SONS=fetch(SONS_URL).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{SONS=null;return {}}));
+const jouer=async(cles,secours)=>{taire();const n=TOURV;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();const b=await charger();if(!cles.every(k=>b[k]))throw 0;
+const l=await Promise.all(cles.map(k=>AC.decodeAudioData(Uint8Array.from(atob(b[k]),c=>c.charCodeAt(0)).buffer)));if(n!==TOURV)return;let t=AC.currentTime+.05;for(const s of l){const x=AC.createBufferSource();x.buffer=s;x.connect(AC.destination);x.start(t);t+=s.duration+.12;ENCOURS.push(x)}}catch(e){if(n===TOURV)secours()}};
 const ROLE={
 T:'tresorier,encaisser,doublon,saisie,verif,note,remises,remise,remis,carte,place,placeOK,caisse,compte,sync,avisT'.split(','),
 R:'responsable,invite,inviteCode,nonRecu,litige,litMotif,litOK,maPart,tontines,c0,cd,partageOK,membres,fiche,ajout,ajoute,tours,partage,choisir,part,relire,valide,horsligne,rapports,c1,c2,c3,c4,creee'.split(',')};
@@ -53,12 +68,13 @@ ec(){return this.state.ecran??this.props.ecran??'langue'}
 go(e,x={}){this.setState({page:0,...x,ecran:e,pile:[...this.state.pile,this.ec()]})}
 racine(e,x={}){this.setState({page:0,...x,ecran:e,pile:[]})}
 retour(def){const p=[...this.state.pile];if(p.length)return this.setState({page:0,ecran:p.pop(),pile:p});this.racine(def)}
-dire(){try{const s=window.speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(this.voix.replace(/(\d)\u00a0(?=\d)/g,'$1'));u.lang='fr-FR';u.rate=.9;s.speak(u)}catch(e){}}
+dire(){const k=SONS_URL&&this.S().lang!=='fr'&&woDe(this.voix);k?jouer(k,()=>this.direFr()):this.direFr()}
+direFr(){try{taire();const s=window.speechSynthesis;const u=new SpeechSynthesisUtterance(this.voix.replace(/(\d)\u00a0(?=\d)/g,'$1'));u.lang='fr-FR';u.rate=.9;s.speak(u)}catch(e){}}
 // Un montant n'est jamais dit sans un appui (règle de discrétion)
-componentDidUpdate(){const e=this.cle();if(this.vu===e)return;this.vu=e;if(!/francs/.test(this.voix))this.dire();else try{window.speechSynthesis.cancel()}catch(x){}}
+componentDidUpdate(){const e=this.cle();if(this.vu===e)return;this.vu=e;if(!/francs/.test(this.voix))this.dire();else taire()}
 cle(){const e=this.ec();return e==='suivi'?e+this.S().tourV:e} // changer de tour se dit aussi
 componentDidMount(){this.vu=this.cle();this.horloge=setInterval(()=>{if(/^invite/.test(this.ec())&&this.state.inv)this.setState({tic:Date.now()})},1000)}
-componentWillUnmount(){clearInterval(this.horloge);try{window.speechSynthesis.cancel()}catch(e){}}
+componentWillUnmount(){clearInterval(this.horloge);taire()}
 encaisse(S,m,moyen){const x={montant:m,moyen,mobile:S.mobile+(moyen==='main'?0:m)};
 return S.qui==='Awa'?{...x,awaM:S.awaM+m,aConf:S.aConf+m}:{...x,extra:S.extra+m}}
 
@@ -147,7 +163,7 @@ nonRecu:()=>S.recus[B]==='non'?{titre:'Argent non reçu',sous:'Tour 6',voix:`Fat
 carte:()=>({titre:'Scanner la carte',sous:nomC(B),voix:`Placez la carte de ${B} dans le cadre.`,blocs:[{qr:go('place')},avis('info',`La carte montre que ${B} est avec vous.`)]}),
 place:()=>({titre:`Réponse de ${B}`,sous:'Sur le téléphone de Fatou',voix:`${B}, Fatou vous a remis ${fmt(mB)} francs. Avez-vous reçu l’argent ?`,blocs:[pers(B,'Donnez-lui le téléphone',72),montant('Montant remis',mB)],actions:[A('Non','non',rep1('non','placeOK'),'n'),A('Oui, j’ai reçu','ok',rep1('oui','placeOK'))]}),
 placeOK:()=>{const o=S.recus[B]==='oui';return {titre:'Réponse enregistrée',racine:1,voix:o?`${B} a dit oui. Reprenez votre téléphone.`:`${B} a dit non. Khady est prévenue.`,blocs:[o?etat('ok','Réception confirmée',`${fr(mB)} reçus par ${nomC(B)}`):etat('non','Argent non reçu',`${B} dit ne pas avoir reçu l’argent.`),det({'Tour':'N° 6 · 3 janvier','Date':'28 décembre 2026','Réponse donnée':'Avec sa carte, ici'}),avis('info','Khady voit que la réponse a été donnée sur votre téléphone.')],actions:[A('Continuer','suite',rac('remises'))]}},
-langue:()=>({voix:'Bienvenue. Choisissez votre langue : wolof ou français.',blocs:[{marque:1},titre('Choisissez votre langue'),lignes([L({n:'globe',l:'Wolof',s:'Làkk wolof',fleche:1,go:go('tel')}),L({n:'globe',l:'Français',s:'Langue française',fleche:1,go:go('tel')})])]}),
+langue:()=>({voix:'Bienvenue. Choisissez votre langue : wolof ou français.',blocs:[{marque:1},titre('Choisissez votre langue'),lignes([L({n:'globe',l:'Wolof',s:'Làkk wolof',fleche:1,go:go('tel',{lang:'wo'})}),L({n:'globe',l:'Français',s:'Langue française',fleche:1,go:go('tel',{lang:'fr'})})])]}),
 tel:()=>({titre:'Connexion',sous:'Étape 1 sur 2',voix:'Entrez votre numéro de téléphone, ou scannez le code du gérant.',blocs:[{champ:{l:'Numéro de téléphone',n:'tel',v:'+221 77 555 01 42',micro:null}},avis('info','Un code de vérification sera envoyé par SMS à ce numéro.')],actions:[A('Recevoir le code','suite',go('otp',{code:''})),A('Scanner un QR code','qr',go('qr',{arrive:null}),'s')],col:1}),
 qr:()=>({titre:'Scanner le QR code',sous:'Demandez-le à votre gérant',voix:'Placez le code du gérant dans le cadre.',blocs:[{qr:entrer},avis('info','Le code expire après 10 minutes et ne sert qu’une fois.')],actions:[A('Taper un code à 6 chiffres','edit',go('code6',{code:'',faux:0}),'s')]}),
 otp:()=>({titre:'Vérification',sous:'Étape 2 sur 2',voix:'Entrez le code à 4 chiffres reçu par SMS.',blocs:[{cases:[0,1,2,3].map(i=>({t:S.code[i]||'',b:i===S.code.length?BLEU:TRAIT}))},{pave:['1','2','3','4','5','6','7','8','9','','0','⌫'].map(t=>({t,a:t==='⌫'?'Effacer':t,f:t?BLANC:'transparent',b:t?TRAIT:'transparent',go:()=>{if(!t)return;if(t==='⌫')return this.setState({code:S.code.slice(0,-1)});const k=S.code+t;k.length>=4?this.go('identite',{code:''}):this.setState({code:k})}}))},avis('att','Ne donnez jamais ce code, même au trésorier.','cadenas')]}),
