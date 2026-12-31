@@ -91,8 +91,7 @@ class _DemarrageState extends State<_Demarrage> with WidgetsBindingObserver {
       _partiLe = null;
       if (parti != null &&
           DateTime.now().difference(parti) >= _absencePermise &&
-          (_entree?.etape == Etape.accueil ||
-              _entree?.etape == Etape.gestion)) {
+          (_entree?.deverrouillee ?? false)) {
         unawaited(_entree!.verrouiller());
       }
     }

@@ -85,7 +85,24 @@ enum Message {
     'E29',
     'C’est fait. Le téléphone est bloqué. Pour un nouveau téléphone, montrez un nouveau code.',
   ),
-  interdit('E30', 'Vous ne pouvez pas faire cela. Parlez avec le responsable.');
+  interdit('E30', 'Vous ne pouvez pas faire cela. Parlez avec le responsable.'),
+
+  // Rôles.
+  accueilGerant('E31', 'Ici, vous êtes gérant de {tontine}.'),
+  accueilGestionnaire(
+    'E32',
+    'Ici, vous êtes gestionnaire de {tontine}. Vous aidez le gérant.',
+  ),
+  accueilTresorier('E33', 'Ici, vous êtes trésorier de {tontine}.'),
+  accueilMembre('E34', 'Ici, vous êtes simple membre de {tontine}.'),
+  mesTontines(
+    'E35',
+    'Choisissez une tontine. La clé veut dire gérant. La personne veut dire simple membre.',
+  ),
+  participation('E36', 'Voici votre cotisation, votre tour et vos paiements.'),
+  aucuneParticipation('E37', 'Vous ne cotisez pas encore dans cette tontine.'),
+  listeMembres('E38', 'Voici les membres de la tontine.'),
+  etatMembre('E39', 'Voici {prenom}.');
 
   const Message(this.fichier, this.francais);
 

@@ -8,7 +8,9 @@ import '../acces/acces.dart';
 import '../acces/biometrie.dart';
 import '../base/base_locale.dart';
 import '../gestion/gestion.dart';
+import '../participation/participation.dart';
 import '../reseau/api.dart';
+import '../tontines/ma_tontine.dart';
 import '../voix/messages.dart';
 import '../voix/voix.dart';
 import 'lecteur_sms.dart';
@@ -26,8 +28,14 @@ enum Etape {
   ouvrir,
   accueil,
 
-  /// Le gérant invite ou bloque un membre : voir [Entree.gestion].
+  /// « Mes tontines », classées par rôle.
+  mesTontines,
+
+  /// Les membres d'une tontine : voir [Entree.gestion].
   gestion,
+
+  /// « Ma participation » : voir [Entree.participation].
+  participation,
 
   /// Refus : seul un nouveau QR code permet de continuer.
   arret,
@@ -79,11 +87,23 @@ class Entree extends ChangeNotifier {
   Uint8List? photo;
   bool biometriePossible = false;
 
-  /// Tontines où cette personne peut inviter. Vide pour un simple membre.
-  List<TontineGeree> gerees = const [];
+  /// Gardées sur le téléphone : l'accueil et le rôle s'affichent sans Internet.
+  List<MaTontine> tontines = const [];
+
+  /// Tontine de l'accueil. Le rôle montré est toujours celui dans cette tontine.
+  MaTontine? get tontine =>
+      tontines.where((t) => t.id == _tontineOuverte).firstOrNull;
+  String? _tontineOuverte;
+
+  /// Sa photo dans la tontine ouverte, sinon celle vue à l'entrée.
+  Uint8List? get maPhoto => _photos[tontine?.membre] ?? photo;
+  final _photos = <String, Uint8List>{};
 
   /// Présent pendant [Etape.gestion] seulement.
   Gestion? gestion;
+
+  /// Présent pendant [Etape.participation] seulement.
+  MaParticipation? participation;
 
   Uint8List? _prenomDit;
   String? _entree;
@@ -109,14 +129,32 @@ class Entree extends ChangeNotifier {
         Etape.repeterSecret => Message.repeterSecret,
         Etape.ouvrir =>
           biometriePossible ? Message.ouvrir : Message.ouvrirSecret,
-        Etape.accueil || Etape.gestion => Message.bienvenue,
+        Etape.mesTontines => Message.mesTontines,
+        Etape.accueil ||
+        Etape.gestion ||
+        Etape.participation => tontine?.role.message ?? Message.bienvenue,
         Etape.arret => motifArret,
       };
 
   Map<String, String> get valeurs => {
-    'prenom': ?fiche.prenom,
-    'tontine': fiche.tontine ?? 'la tontine',
+    'prenom': ?(tontine?.prenom ?? fiche.prenom),
+    'tontine': _nomDeLaTontine,
     'reste': '${_reste ?? ''}',
+  };
+
+  String get _nomDeLaTontine {
+    // Un nom peut n'être qu'enregistré à la voix.
+    final nom = tontine?.nom ?? fiche.tontine ?? '';
+    return nom.isEmpty ? 'la tontine' : nom;
+  }
+
+  /// L'application est déverrouillée.
+  bool get deverrouillee => switch (etape) {
+    Etape.accueil ||
+    Etape.mesTontines ||
+    Etape.gestion ||
+    Etape.participation => true,
+    _ => false,
   };
 
   /// Redit le message de l'écran.
@@ -131,6 +169,7 @@ class Entree extends ChangeNotifier {
   void dispose() {
     _ferme = true;
     gestion?.dispose();
+    participation?.dispose();
     unawaited(lecteurSms.arreter());
     unawaited(voix.taire());
     super.dispose();
@@ -140,12 +179,19 @@ class Entree extends ChangeNotifier {
     if (!_ferme) notifyListeners();
   }
 
-  void _aller(Etape suivante) {
-    if (_ferme) return;
+  /// Ferme l'écran en cours, avec ce qu'il attendait du serveur.
+  void _changerEtape(Etape suivante) {
     gestion?.dispose();
     gestion = null;
+    participation?.dispose();
+    participation = null;
     etape = suivante;
     erreur = null;
+  }
+
+  void _aller(Etape suivante) {
+    if (_ferme) return;
+    _changerEtape(suivante);
     _changer();
     unawaited(ecouter());
   }
@@ -209,9 +255,10 @@ class Entree extends ChangeNotifier {
     if (profil != null) {
       fiche = Fiche.fromJson(jsonDecode(profil) as Map<String, Object?>);
     }
-    if (await base.lireReglage('gerees') case final texte?) {
-      gerees = TontineGeree.liste(jsonDecode(texte));
+    if (await base.lireReglage('tontines') case final texte?) {
+      tontines = MaTontine.liste(jsonDecode(texte));
     }
+    _tontineOuverte = await base.lireReglage('tontine_ouverte');
     unawaited(_prevenirDuBlocage());
     if (await acces.session() == null) return _aller(Etape.langue);
     // L'application a pu être coupée avant le choix du code secret.
@@ -229,14 +276,12 @@ class Entree extends ChangeNotifier {
 
   Future<void> ouvrirParBiometrie() async {
     if (etape != Etape.ouvrir) return;
-    if (await biometrie.verifier() && etape == Etape.ouvrir) {
-      _aller(Etape.accueil);
-    }
+    if (await biometrie.verifier() && etape == Etape.ouvrir) _ouvrirAccueil();
   }
 
   Future<void> ouvrirParSecret(String code) => _demander(() async {
     _reste = await acces.essayerSecret(code);
-    if (_reste == null) return _aller(Etape.accueil);
+    if (_reste == null) return _ouvrirAccueil();
     if (_reste! > 0) return _signaler(Message.codeFaux);
     _arreter(Message.accesBloque);
     unawaited(_prevenirDuBlocage());
@@ -263,11 +308,21 @@ class Entree extends ChangeNotifier {
     final session = await acces.session();
     if (session == null) return;
     try {
-      final tontines = await api.tontinesGerees(session);
+      final recues = await api.mesTontines(session);
       if (_ferme || await acces.session() != session) return;
-      gerees = tontines;
-      await base.ecrireReglage('gerees', jsonEncode(tontines));
+      final avant = tontine;
+      tontines = recues;
+      await base.ecrireReglage('tontines', jsonEncode(recues));
+      if (_ferme) return;
+      // Un rôle donné ou retiré change l'accueil tout de suite.
+      final change = tontine == null || tontine!.role != avant?.role;
+      if (deverrouillee && etape != Etape.mesTontines && change) {
+        if (tontines.isNotEmpty || avant != null) {
+          _ouvrirAccueil(muet: avant == null);
+        }
+      }
       _changer();
+      unawaited(_chargerMaPhoto(session));
     } on ErreurApi catch (e) {
       if (e.statut != 401 || !e.code.startsWith('session_')) return;
       await _fermerSession(session);
@@ -283,22 +338,92 @@ class Entree extends ChangeNotifier {
     _arreter(Message.telephoneFerme);
   }
 
-  /// Écrans du gérant : inviter un membre, ou bloquer un téléphone perdu.
+  // ---- Tontines ----
+
+  /// Ouvre la dernière tontine vue, ou la seule. Sinon, la personne choisit.
+  /// Avec [muet], l'accueil ne coupe pas la voix qui souhaite la bienvenue.
+  void _ouvrirAccueil({bool muet = false}) {
+    if (tontine == null && tontines.length == 1) {
+      _tontineOuverte = tontines.single.id;
+    }
+    if (tontine == null && tontines.isNotEmpty) {
+      return _aller(Etape.mesTontines);
+    }
+    if (!muet) return _aller(Etape.accueil);
+    _changerEtape(Etape.accueil);
+    _changer();
+  }
+
+  /// En touchant sa photo.
+  void voirMesTontines() {
+    if (etape != Etape.accueil || tontines.isEmpty) return;
+    _aller(Etape.mesTontines);
+    unawaited(_verifierSession());
+  }
+
+  Future<void> ouvrirTontine(MaTontine choisie) async {
+    if (etape != Etape.mesTontines) return;
+    _tontineOuverte = choisie.id;
+    revenirAccueil();
+    await base.ecrireReglage('tontine_ouverte', choisie.id);
+  }
+
+  void revenirAccueil() {
+    _ouvrirAccueil();
+    unawaited(_verifierSession());
+  }
+
+  /// Une photo absente laisse la silhouette.
+  Future<void> _chargerMaPhoto(String session) async {
+    final t = tontine;
+    final membre = t?.membre;
+    if (membre == null || !t!.aUnePhoto || _photos.containsKey(membre)) return;
+    try {
+      _photos[membre] = await api.photoDuMembre(session, membre);
+      _changer();
+    } on Exception catch (e) {
+      debugPrint('photo : $e');
+    }
+  }
+
+  Future<void> _dire(Message message, Map<String, String> valeurs) =>
+      voix.dire(message, langue: langue, valeurs: valeurs);
+
+  /// Les membres : le gérant invite, ou bloque un téléphone perdu.
   Future<void> ouvrirGestion() async {
     final session = await acces.session();
-    if (_ferme || session == null || etape != Etape.accueil) return;
-    etape = Etape.gestion;
-    gestion = Gestion(
+    final t = tontine;
+    if (_ferme || session == null || t == null || !deverrouillee) return;
+    _changerEtape(Etape.gestion);
+    final ouverte = gestion = Gestion(
       api: api,
       session: session,
-      tontines: gerees,
-      dire: (message, valeurs) =>
-          voix.dire(message, langue: langue, valeurs: valeurs),
-      quitter: () => _aller(Etape.accueil),
+      tontine: t,
+      dire: _dire,
+      quitter: revenirAccueil,
+      sessionFermee: () => _fermerSession(session),
+      ouvrirMaParticipation: () => ouvrirParticipation(retour: ouvrirGestion),
+    );
+    _changer();
+    await ouverte.charger();
+  }
+
+  /// Sa cotisation, son tour et ses paiements, gérant compris.
+  Future<void> ouvrirParticipation({VoidCallback? retour}) async {
+    final session = await acces.session();
+    final t = tontine;
+    if (_ferme || session == null || t == null || !deverrouillee) return;
+    _changerEtape(Etape.participation);
+    final ouverte = participation = MaParticipation(
+      api: api,
+      session: session,
+      tontine: t,
+      dire: _dire,
+      quitter: retour ?? revenirAccueil,
       sessionFermee: () => _fermerSession(session),
     );
     _changer();
-    await gestion!.charger();
+    await ouverte.charger();
   }
 
   // ---- Entrée ----
@@ -423,9 +548,12 @@ class Entree extends ChangeNotifier {
           'profil',
           jsonEncode({'prenom': fiche.prenom, 'tontine': fiche.tontine}),
         );
-        // Une autre personne a pu gérer une tontine sur ce téléphone.
-        gerees = const [];
-        await base.ecrireReglage('gerees', '[]');
+        // Une autre personne a pu utiliser ce téléphone.
+        tontines = const [];
+        _tontineOuverte = null;
+        _photos.clear();
+        await base.ecrireReglage('tontines', '[]');
+        await base.ecrireReglage('tontine_ouverte', '');
         _entree = null;
         _aller(Etape.choisirSecret);
       });

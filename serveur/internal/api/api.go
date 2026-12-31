@@ -42,6 +42,7 @@ func Nouvelle(base Base, entree *entree.Service, dossierMedias, version string, 
 	mux.HandleFunc("GET /pret", s.pret)
 	mux.HandleFunc("GET /v1/etat", s.etat)
 	s.routesEntree(mux)
+	s.routesRoles(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		s.erreur(w, r, http.StatusNotFound, "introuvable")
 	})

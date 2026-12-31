@@ -435,20 +435,12 @@ func (q *Queries) LinkMember(ctx context.Context, arg LinkMemberParams) error {
 }
 
 const listMemberships = `-- name: ListMemberships :many
-SELECT m.id AS member_id, m.first_name, t.id AS tontine_id, t.name AS tontine_name,
-       coalesce((SELECT array_agg(r.role_code ORDER BY r.role_code) FROM user_roles r
-                 WHERE r.user_id = m.user_id AND r.tontine_id = m.tontine_id), '{}')::text[] AS roles
-FROM members m JOIN tontines t ON t.id = m.tontine_id
-WHERE m.user_id = $1 AND m.left_at IS NULL
-ORDER BY t.created_at, t.id
+SELECT id AS member_id, tontine_id FROM members WHERE user_id = $1 AND left_at IS NULL
 `
 
 type ListMembershipsRow struct {
-	MemberID    uuid.UUID
-	FirstName   *string
-	TontineID   uuid.UUID
-	TontineName *string
-	Roles       []string
+	MemberID  uuid.UUID
+	TontineID uuid.UUID
 }
 
 func (q *Queries) ListMemberships(ctx context.Context, userID *uuid.UUID) ([]ListMembershipsRow, error) {
@@ -460,13 +452,7 @@ func (q *Queries) ListMemberships(ctx context.Context, userID *uuid.UUID) ([]Lis
 	var items []ListMembershipsRow
 	for rows.Next() {
 		var i ListMembershipsRow
-		if err := rows.Scan(
-			&i.MemberID,
-			&i.FirstName,
-			&i.TontineID,
-			&i.TontineName,
-			&i.Roles,
-		); err != nil {
+		if err := rows.Scan(&i.MemberID, &i.TontineID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -482,7 +468,9 @@ SELECT m.id, m.first_name, (m.photo_id IS NOT NULL)::boolean AS has_photo,
        coalesce(u.phone, m.phone) AS phone,
        coalesce(m.user_id = $1::uuid, false)::boolean AS is_me,
        EXISTS (SELECT 1 FROM devices d
-               WHERE d.user_id = m.user_id AND d.blocked_at IS NULL AND d.session_hash IS NOT NULL) AS has_device
+               WHERE d.user_id = m.user_id AND d.blocked_at IS NULL AND d.session_hash IS NOT NULL) AS has_device,
+       coalesce((SELECT array_agg(r.role_code ORDER BY r.role_code) FROM user_roles r
+                 WHERE r.user_id = m.user_id AND r.tontine_id = m.tontine_id), '{}')::text[] AS roles
 FROM members m
 LEFT JOIN users u ON u.id = m.user_id
 WHERE m.tontine_id = $2 AND m.left_at IS NULL
@@ -501,6 +489,7 @@ type ListTontineMembersRow struct {
 	Phone     *string
 	IsMe      bool
 	HasDevice bool
+	Roles     []string
 }
 
 func (q *Queries) ListTontineMembers(ctx context.Context, arg ListTontineMembersParams) ([]ListTontineMembersRow, error) {
@@ -519,6 +508,7 @@ func (q *Queries) ListTontineMembers(ctx context.Context, arg ListTontineMembers
 			&i.Phone,
 			&i.IsMe,
 			&i.HasDevice,
+			&i.Roles,
 		); err != nil {
 			return nil, err
 		}

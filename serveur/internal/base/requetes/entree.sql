@@ -114,19 +114,16 @@ UPDATE devices SET last_seen_at = $2 WHERE id = $1;
 UPDATE devices SET blocked_at = $2 WHERE id = $1 AND blocked_at IS NULL;
 
 -- name: ListMemberships :many
-SELECT m.id AS member_id, m.first_name, t.id AS tontine_id, t.name AS tontine_name,
-       coalesce((SELECT array_agg(r.role_code ORDER BY r.role_code) FROM user_roles r
-                 WHERE r.user_id = m.user_id AND r.tontine_id = m.tontine_id), '{}')::text[] AS roles
-FROM members m JOIN tontines t ON t.id = m.tontine_id
-WHERE m.user_id = $1 AND m.left_at IS NULL
-ORDER BY t.created_at, t.id;
+SELECT id AS member_id, tontine_id FROM members WHERE user_id = $1 AND left_at IS NULL;
 
 -- name: ListTontineMembers :many
 SELECT m.id, m.first_name, (m.photo_id IS NOT NULL)::boolean AS has_photo,
        coalesce(u.phone, m.phone) AS phone,
        coalesce(m.user_id = @viewer::uuid, false)::boolean AS is_me,
        EXISTS (SELECT 1 FROM devices d
-               WHERE d.user_id = m.user_id AND d.blocked_at IS NULL AND d.session_hash IS NOT NULL) AS has_device
+               WHERE d.user_id = m.user_id AND d.blocked_at IS NULL AND d.session_hash IS NOT NULL) AS has_device,
+       coalesce((SELECT array_agg(r.role_code ORDER BY r.role_code) FROM user_roles r
+                 WHERE r.user_id = m.user_id AND r.tontine_id = m.tontine_id), '{}')::text[] AS roles
 FROM members m
 LEFT JOIN users u ON u.id = m.user_id
 WHERE m.tontine_id = @tontine_id AND m.left_at IS NULL

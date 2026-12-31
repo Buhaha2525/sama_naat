@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Buhaha2525/sama_naat/serveur/internal/base/requetes"
+	"github.com/Buhaha2525/sama_naat/serveur/internal/droits"
 	"github.com/Buhaha2525/sama_naat/serveur/internal/sms"
 )
 
@@ -153,7 +154,7 @@ type Invitation struct {
 func (s *Service) Inviter(ctx context.Context, auteur *uuid.UUID, membre uuid.UUID) (Invitation, error) {
 	var inv Invitation
 	err := s.transaction(ctx, func(q *requetes.Queries) error {
-		m, err := s.fiche(ctx, q, auteur, membre, "manager", "delegate")
+		m, err := s.fiche(ctx, q, auteur, membre, droits.Inviter)
 		if err != nil {
 			return err
 		}
@@ -196,7 +197,7 @@ func (s *Service) Inviter(ctx context.Context, auteur *uuid.UUID, membre uuid.UU
 func (s *Service) BloquerMembre(ctx context.Context, auteur, membre uuid.UUID) (int64, error) {
 	var n int64
 	err := s.transaction(ctx, func(q *requetes.Queries) error {
-		m, err := s.fiche(ctx, q, &auteur, membre, "manager")
+		m, err := s.fiche(ctx, q, &auteur, membre, droits.BloquerTelephone)
 		if err != nil {
 			return err
 		}
@@ -224,19 +225,15 @@ type MembreVu struct {
 	// Entre : l'application est ouverte sur un téléphone de ce membre.
 	Entre bool `json:"entre"`
 	Moi   bool `json:"moi"`
+	// Roles : vide pour un simple membre.
+	Roles []string `json:"roles"`
 }
 
-// Membres liste les membres d'une tontine, pour son responsable ou son gestionnaire.
+// Membres liste les membres d'une tontine, gérant compris, pour ceux qui l'administrent.
 func (s *Service) Membres(ctx context.Context, auteur, tontine uuid.UUID) ([]MembreVu, error) {
 	q := requetes.New(s.pool)
-	ok, err := q.HasRole(ctx, requetes.HasRoleParams{
-		UserID: auteur, Roles: []string{"manager", "delegate", "admin"}, TontineID: tontine,
-	})
-	if err != nil {
+	if err := autoriser(ctx, q, auteur, tontine, droits.VoirMembres); err != nil {
 		return nil, err
-	}
-	if !ok {
-		return nil, refus(http.StatusForbidden, "interdit")
 	}
 	lignes, err := q.ListTontineMembers(ctx, requetes.ListTontineMembersParams{Viewer: auteur, TontineID: tontine})
 	if err != nil {
@@ -244,7 +241,7 @@ func (s *Service) Membres(ctx context.Context, auteur, tontine uuid.UUID) ([]Mem
 	}
 	liste := make([]MembreVu, 0, len(lignes))
 	for _, l := range lignes {
-		v := MembreVu{ID: l.ID, Prenom: texte(l.FirstName), Photo: l.HasPhoto, Entre: l.HasDevice, Moi: l.IsMe}
+		v := MembreVu{ID: l.ID, Prenom: texte(l.FirstName), Photo: l.HasPhoto, Entre: l.HasDevice, Moi: l.IsMe, Roles: l.Roles}
 		if n := texte(l.Phone); len(n) > 4 {
 			v.NumeroFin = n[len(n)-4:]
 		}
@@ -253,12 +250,17 @@ func (s *Service) Membres(ctx context.Context, auteur, tontine uuid.UUID) ([]Mem
 	return liste, nil
 }
 
-// PhotoDuMembre rend la photo d'un membre au responsable ou au gestionnaire.
+// PhotoDuMembre rend la photo d'un membre à lui-même et à ceux qui voient la liste.
 func (s *Service) PhotoDuMembre(ctx context.Context, auteur, membre uuid.UUID) (Media, error) {
 	q := requetes.New(s.pool)
-	m, err := s.fiche(ctx, q, &auteur, membre, "manager", "delegate")
+	m, err := s.fiche(ctx, q, nil, membre, droits.VoirMembres)
 	if err != nil {
 		return Media{}, err
+	}
+	if m.UserID == nil || *m.UserID != auteur {
+		if err := autoriser(ctx, q, auteur, m.TontineID, droits.VoirMembres); err != nil {
+			return Media{}, err
+		}
 	}
 	if m.PhotoID == nil {
 		return Media{}, refus(http.StatusNotFound, "introuvable")
@@ -278,7 +280,7 @@ const (
 // EtatInvitation dit où en est la dernière invitation d'un membre.
 func (s *Service) EtatInvitation(ctx context.Context, auteur, membre uuid.UUID) (string, error) {
 	q := requetes.New(s.pool)
-	if _, err := s.fiche(ctx, q, &auteur, membre, "manager", "delegate"); err != nil {
+	if _, err := s.fiche(ctx, q, &auteur, membre, droits.Inviter); err != nil {
 		return "", err
 	}
 	inv, err := q.GetLatestInvitation(ctx, membre)
@@ -297,9 +299,10 @@ func (s *Service) EtatInvitation(ctx context.Context, auteur, membre uuid.UUID) 
 	return EnAttente, nil
 }
 
-// fiche lit un membre et vérifie que l'auteur a l'un des rôles dans sa tontine.
+// fiche lit un membre et vérifie que l'auteur a le droit d'agir dans sa tontine.
+// Sans auteur, rien n'est vérifié.
 func (s *Service) fiche(ctx context.Context, q *requetes.Queries, auteur *uuid.UUID, membre uuid.UUID,
-	roles ...string) (requetes.GetMemberForEntryRow, error) {
+	action droits.Action) (requetes.GetMemberForEntryRow, error) {
 	m, err := q.GetMemberForEntry(ctx, membre)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && m.LeftAt != nil) {
 		return m, refus(http.StatusNotFound, "introuvable")
@@ -307,13 +310,7 @@ func (s *Service) fiche(ctx context.Context, q *requetes.Queries, auteur *uuid.U
 	if err != nil || auteur == nil {
 		return m, err
 	}
-	ok, err := q.HasRole(ctx, requetes.HasRoleParams{
-		UserID: *auteur, Roles: append(roles, "admin"), TontineID: m.TontineID,
-	})
-	if err == nil && !ok {
-		err = refus(http.StatusForbidden, "interdit")
-	}
-	return m, err
+	return m, autoriser(ctx, q, *auteur, m.TontineID, action)
 }
 
 // ---- Membre ----
@@ -349,7 +346,7 @@ func (s *Service) Ouvrir(ctx context.Context, installation uuid.UUID, jetonQR, c
 		case inv.RevokedAt != nil, !now.Before(inv.ExpiresAt):
 			return expiree()
 		}
-		m, err := s.fiche(ctx, q, nil, inv.MemberID)
+		m, err := s.fiche(ctx, q, nil, inv.MemberID, "")
 		if err != nil {
 			return err
 		}
@@ -439,7 +436,7 @@ func (s *Service) EnvoyerSMS(ctx context.Context, entree, numero string) (numero
 		if inv, err = s.enCours(ctx, q, entree); err != nil {
 			return err
 		}
-		m, err := s.fiche(ctx, q, nil, inv.MemberID)
+		m, err := s.fiche(ctx, q, nil, inv.MemberID, "")
 		if err != nil {
 			return err
 		}
@@ -501,7 +498,7 @@ func (s *Service) VerifierSMS(ctx context.Context, entree, code string) (Fiche, 
 		if inv.SmsHash == nil {
 			return refus(http.StatusConflict, "sms_pas_demande")
 		}
-		m, err := s.fiche(ctx, q, nil, inv.MemberID)
+		m, err := s.fiche(ctx, q, nil, inv.MemberID, "")
 		if err != nil {
 			return err
 		}
@@ -563,7 +560,7 @@ func (s *Service) MediaDeLaFiche(ctx context.Context, entree, lequel string) (Me
 		if err != nil {
 			return err
 		}
-		m, err := s.fiche(ctx, q, nil, inv.MemberID)
+		m, err := s.fiche(ctx, q, nil, inv.MemberID, "")
 		if err != nil {
 			return err
 		}
@@ -618,7 +615,7 @@ func (s *Service) Terminer(ctx context.Context, entree string, fin Fin) (session
 		if inv.VerifiedAt == nil || inv.Phone == nil {
 			return refus(http.StatusConflict, "sms_pas_verifie")
 		}
-		m, err := s.fiche(ctx, q, nil, inv.MemberID)
+		m, err := s.fiche(ctx, q, nil, inv.MemberID, "")
 		if err != nil {
 			return err
 		}
@@ -712,33 +709,6 @@ func (s *Service) Reconnaitre(ctx context.Context, session string) (Session, err
 		return Session{}, refus(http.StatusUnauthorized, "session_bloquee")
 	}
 	return Session{Appareil: d.DeviceID, Utilisateur: d.UserID, Langue: d.Language}, nil
-}
-
-type Tontine struct {
-	Membre  uuid.UUID `json:"membre"`
-	Prenom  string    `json:"prenom,omitempty"`
-	Tontine uuid.UUID `json:"tontine"`
-	Nom     string    `json:"nom,omitempty"`
-	Roles   []string  `json:"roles"`
-}
-
-// Tontines liste les tontines de la personne et ses rôles dans chacune.
-func (s *Service) Tontines(ctx context.Context, ses Session) ([]Tontine, error) {
-	q, now := requetes.New(s.pool), s.Now()
-	if err := q.TouchDevice(ctx, requetes.TouchDeviceParams{ID: ses.Appareil, LastSeenAt: &now}); err != nil {
-		return nil, err
-	}
-	lignes, err := q.ListMemberships(ctx, &ses.Utilisateur)
-	if err != nil {
-		return nil, err
-	}
-	liste := make([]Tontine, 0, len(lignes))
-	for _, l := range lignes {
-		liste = append(liste, Tontine{
-			Membre: l.MemberID, Prenom: texte(l.FirstName), Tontine: l.TontineID, Nom: texte(l.TontineName), Roles: l.Roles,
-		})
-	}
-	return liste, nil
 }
 
 // BloquerCeTelephone ferme la session après cinq codes secrets faux.
