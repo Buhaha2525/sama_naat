@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Pour scanner le QR code du gérant.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Pour dire le nom ou la règle de votre tontine avec votre voix.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Pour ouvrir votre tontine avec votre visage.</string>
 	<key>LSRequiresIPhoneOS</key>

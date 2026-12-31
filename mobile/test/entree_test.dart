@@ -4,108 +4,16 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sama_naat/acces/acces.dart';
 import 'package:sama_naat/base/base_locale.dart';
 import 'package:sama_naat/entree/composants.dart';
 import 'package:sama_naat/entree/entree.dart';
 import 'package:sama_naat/gestion/ecrans_gestion.dart';
-import 'package:sama_naat/main.dart';
-import 'package:sama_naat/reseau/api.dart';
+import 'package:sama_naat/tontines/bandeau.dart';
+import 'package:sama_naat/tontines/ma_tontine.dart';
 import 'package:sama_naat/voix/messages.dart';
 
-import 'faux.dart';
-
-/// Un téléphone neuf devant un serveur dont on choisit les réponses.
-class Monde {
-  final coffre = FauxCoffre();
-  final voix = FausseVoix();
-  final biometrie = FausseBiometrie();
-  final sms = FauxLecteurSms();
-  final demandes = <(String, Map<String, Object?>)>[];
-
-  /// Réponse par chemin ; un chemin absent veut dire « pas d'Internet ».
-  final reponses = <String, (int, Map<String, Object?>)>{
-    '/v1/entree': (200, {'entree': 'e', 'numero_fin': '0177'}),
-    '/v1/entree/sms': (200, {'numero_fin': '0177'}),
-    '/v1/entree/code': (
-      200,
-      {'prenom': 'Sira', 'tontine': 'Marché Sandaga', 'responsable': 'Khady'},
-    ),
-    '/v1/entree/fin': (200, {'session': 'jeton'}),
-    '/v1/moi': (200, {}),
-    '/v1/moi/blocage': (200, {}),
-  };
-
-  Acces get acces => Acces(coffre);
-  Entree? entree;
-
-  Future<Entree> preparer() async => entree = Entree(
-    base: BaseLocale(NativeDatabase.memory()),
-    api: Api(
-      client: MockClient((r) async {
-        demandes.add((
-          r.url.path,
-          r.body.isEmpty
-              ? const {}
-              : jsonDecode(r.body) as Map<String, Object?>,
-        ));
-        final reponse = reponses[r.url.path];
-        if (reponse == null) throw http.ClientException('pas de réseau');
-        return http.Response.bytes(
-          utf8.encode(jsonEncode(reponse.$2)),
-          reponse.$1,
-        );
-      }),
-    ),
-    acces: acces,
-    voix: voix,
-    biometrie: biometrie,
-    lecteurSms: sms,
-    plateforme: 'android',
-  );
-
-  Future<void> lancer(WidgetTester t) async {
-    // Petit téléphone : 360 x 640 points.
-    t.view.physicalSize = const Size(720, 1280);
-    t.view.devicePixelRatio = 2;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(
-      Application(
-        key: UniqueKey(),
-        preparer: preparer,
-        lecteurQr: (lu) => TextButton(
-          onPressed: () => lu('tontine:entree:jeton-qr'),
-          child: const Text('QR'),
-        ),
-      ),
-    );
-    await t.pumpAndSettle();
-  }
-
-  Etape get etape => entree!.etape;
-  Map<String, Object?> derniere(String chemin) =>
-      demandes.lastWhere((d) => d.$1 == chemin).$2;
-}
-
-Future<void> toucher(WidgetTester t, String texte) async {
-  final f = find.text(texte);
-  await t.ensureVisible(f);
-  await t.tap(f);
-  await t.pumpAndSettle();
-}
-
-Future<void> taper(WidgetTester t, String chiffres) async {
-  for (final c in chiffres.split('')) {
-    final f = find.widgetWithText(OutlinedButton, c);
-    await t.ensureVisible(f);
-    await t.tap(f);
-    await t.pump();
-  }
-  await t.pumpAndSettle();
-}
+import 'monde.dart';
 
 void main() {
   // Relancer l'application ouvre une autre base, en mémoire elle aussi.
@@ -294,7 +202,13 @@ void main() {
           200,
           {
             'membres': [
-              {'id': 'k', 'prenom': 'Khady', 'moi': true, 'entre': true},
+              {
+                'id': 'k',
+                'prenom': 'Khady',
+                'moi': true,
+                'entre': true,
+                'roles': ['manager'],
+              },
               {...sira, 'entre': entre},
             ],
           },
@@ -306,7 +220,15 @@ void main() {
           {
             'tontine': 't',
             'nom': 'Marché Sandaga',
+            'membre': 'k',
+            'prenom': 'Khady',
             'roles': [?role],
+            'droits': switch (role) {
+              'manager' => ['voir_membres', 'inviter', 'bloquer_telephone'],
+              'delegate' => ['voir_membres', 'inviter'],
+              'treasurer' => ['voir_membres'],
+              _ => <String>[],
+            },
           },
         ],
       },
@@ -334,7 +256,8 @@ void main() {
 
     testWidgets('montre le QR code, puis voit entrer le membre', (t) async {
       await ouvrir(t);
-      expect(find.text('Khady'), findsNothing, reason: 'pas lui-même');
+      expect(find.text('Khady (vous)'), findsOneWidget, reason: 'il cotise');
+      expect(find.text('Gérant'), findsNWidgets(2), reason: 'bandeau et ligne');
       await toucher(t, 'Sira');
       expect(find.text('Téléphone perdu'), findsNothing, reason: 'pas entrée');
       await toucher(t, 'Montrer son QR code');
@@ -425,6 +348,214 @@ void main() {
       await toucher(t, 'Montrer son QR code');
       expect(m.etape, Etape.arret);
       expect(await m.acces.session(), isNull);
+    });
+  });
+
+  group('les rôles', () {
+    const marche = {
+      'tontine': 't',
+      'nom': 'Marché Sandaga',
+      'membre': 'k',
+      'prenom': 'Khady',
+      'roles': ['manager'],
+      'droits': ['voir_membres', 'inviter', 'bloquer_telephone', 'repartir'],
+      'gerant': 'Khady',
+      'membres': 20,
+    };
+    const thies = {
+      'tontine': 'c',
+      'nom': 'Couturières de Thiès',
+      'membre': 'k2',
+      'prenom': 'Khady',
+      'roles': <String>[],
+      'droits': <String>[],
+      'gerant': 'Ndèye',
+      'membres': 25,
+    };
+    void moi(List<Map<String, Object?>> tontines) =>
+        m.reponses['/v1/moi'] = (200, {'tontines': tontines});
+    Role bandeau(WidgetTester t) =>
+        t.widget<BandeauRole>(find.byType(BandeauRole)).tontine.role;
+    Color barre(WidgetTester t) =>
+        t.widget<AppBar>(find.byType(AppBar)).backgroundColor!;
+    Future<void> ouvrir(WidgetTester t) async {
+      await m.lancer(t);
+      await taper(t, '1357');
+    }
+
+    setUp(() async {
+      await m.acces.ouvrirSession('jeton');
+      await m.acces.definirSecret('1357');
+      moi([thies, marche]);
+      m.reponses['/v1/tontines/t/participation'] = (
+        200,
+        {
+          'categories': [
+            {
+              'genre': 'turns',
+              'nom': 'Semaine',
+              'total_paye': 27000,
+              'cotisation': {
+                'montant': 5000,
+                'paye': 2000,
+                'le': '2027-01-03',
+                'tour': 6,
+                'etat': 'a_payer',
+              },
+              'tour': {
+                'numero': 9,
+                'le': '2027-01-24',
+                'montant': 100000,
+                'recu': false,
+              },
+              'paiements': [
+                {
+                  'montant': 5000,
+                  'moyen': 'wave',
+                  'etat': 'conteste',
+                  'le': '2026-12-27T10:00:00Z',
+                },
+              ],
+            },
+          ],
+        },
+      );
+    });
+
+    testWidgets('gérant ici, simple membre là, en touchant sa photo', (
+      t,
+    ) async {
+      await ouvrir(t);
+      expect(m.etape, Etape.mesTontines, reason: 'deux tontines, aucune vue');
+      expect(m.voix.dits.last, Message.mesTontines);
+      expect(find.byType(BandeauRole), findsNothing);
+      // Le gérant d'abord, quel que soit l'ordre du serveur.
+      expect(
+        t.getTopLeft(find.text('Marché Sandaga')).dy,
+        lessThan(t.getTopLeft(find.text('Couturières de Thiès')).dy),
+      );
+
+      await toucher(t, 'Marché Sandaga');
+      expect((bandeau(t), barre(t)), (Role.gerant, bleu));
+      expect(m.voix.dits.last, Message.accueilGerant);
+      expect(find.text('Les membres'), findsOneWidget);
+
+      await t.tap(find.byTooltip('Mes tontines'));
+      await t.pumpAndSettle();
+      await toucher(t, 'Couturières de Thiès');
+      expect((bandeau(t), barre(t)), (Role.membre, vert));
+      expect(m.voix.dits.last, Message.accueilMembre);
+      expect(find.text('Les membres'), findsNothing);
+      expect(find.text('Gérant : Ndèye'), findsOneWidget);
+      expect(find.text('Ma participation'), findsOneWidget);
+    });
+
+    testWidgets('« Ma participation » du gérant', (t) async {
+      moi([marche]);
+      await ouvrir(t);
+      await toucher(t, 'Ma participation');
+      expect(bandeau(t), Role.gerant);
+      expect(m.voix.dits.last, Message.participation);
+      for (final texte in [
+        'Ma cotisation · Tour 6',
+        'dimanche 3 janvier\nDéjà payé : 2\u00a0000\u00a0F',
+        'À payer',
+        'Mon tour · Tour 9',
+        'dimanche 24 janvier',
+        'À venir',
+        'dimanche 27 décembre · Wave',
+        'Contesté',
+      ]) {
+        expect(find.text(texte), findsOneWidget, reason: texte);
+      }
+      await t.tap(find.byTooltip('Retour'));
+      await t.pumpAndSettle();
+      expect(m.etape, Etape.accueil);
+    });
+
+    testWidgets('sa propre ligne, dans les membres, y mène aussi', (t) async {
+      moi([marche]);
+      m.reponses['/v1/tontines/t/membres'] = (
+        200,
+        {
+          'membres': [
+            {'id': 'k', 'prenom': 'Khady', 'moi': true, 'entre': true},
+          ],
+        },
+      );
+      await ouvrir(t);
+      await toucher(t, 'Les membres');
+      await toucher(t, 'Khady (vous)');
+      expect(m.etape, Etape.participation);
+      await t.tap(find.byTooltip('Retour'));
+      await t.pumpAndSettle();
+      expect(m.etape, Etape.gestion);
+    });
+
+    testWidgets('sans Internet, la page le dit et se réessaie', (t) async {
+      moi([marche]);
+      final reponse = m.reponses.remove('/v1/tontines/t/participation')!;
+      await ouvrir(t);
+      await toucher(t, 'Ma participation');
+      expect(m.voix.dits.last, Message.pasInternet);
+      m.reponses['/v1/tontines/t/participation'] = (
+        200,
+        {'categories': <Object>[]},
+      );
+      await toucher(t, 'Réessayer');
+      expect(m.voix.dits.last, Message.aucuneParticipation);
+      m.reponses['/v1/tontines/t/participation'] = reponse;
+    });
+
+    testWidgets('un trésorier voit les membres sans les inviter', (t) async {
+      moi([
+        {
+          ...marche,
+          'roles': ['treasurer'],
+          'droits': ['voir_membres', 'encaisser', 'remettre'],
+        },
+      ]);
+      m.reponses['/v1/tontines/t/membres'] = (
+        200,
+        {
+          'membres': [
+            {'id': 's', 'prenom': 'Sira', 'entre': true},
+          ],
+        },
+      );
+      await ouvrir(t);
+      expect(bandeau(t), Role.tresorier);
+      await toucher(t, 'Les membres');
+      expect(m.voix.dits.last, Message.listeMembres);
+      await toucher(t, 'Sira');
+      expect(find.text('Montrer son QR code'), findsNothing);
+      expect(find.text('Téléphone perdu'), findsNothing);
+    });
+
+    testWidgets('un rôle retiré change l’accueil', (t) async {
+      moi([marche]);
+      await ouvrir(t);
+      expect(bandeau(t), Role.gerant);
+      moi([
+        {...marche, 'roles': <String>[], 'droits': <String>[]},
+      ]);
+      await toucher(t, 'Ma participation');
+      await t.tap(find.byTooltip('Retour'));
+      await t.pumpAndSettle();
+      expect(bandeau(t), Role.membre);
+      expect(find.text('Les membres'), findsNothing);
+    });
+
+    testWidgets('le rôle reste affiché sans Internet', (t) async {
+      moi([marche]);
+      final base = BaseLocale(NativeDatabase.memory());
+      m.base = base;
+      await base.ecrireReglage('tontines', jsonEncode([marche, thies]));
+      await base.ecrireReglage('tontine_ouverte', 'c');
+      m.reponses.clear();
+      await ouvrir(t);
+      expect(bandeau(t), Role.membre);
+      expect(m.voix.dits.last, Message.accueilMembre);
     });
   });
 

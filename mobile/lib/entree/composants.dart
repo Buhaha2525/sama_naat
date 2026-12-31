@@ -2,11 +2,17 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../tontines/bandeau.dart';
+import '../tontines/ma_tontine.dart';
+
 // Couleurs de la maquette.
 const bleu = Color(0xFF16365C);
 const vert = Color(0xFF1E6B45);
 const rouge = Color(0xFFA32A1C);
 const rougeClair = Color(0xFFFAE5E2);
+const vertClair = Color(0xFFE1F0E8);
+const ambre = Color(0xFF8A4B00);
+const ambreClair = Color(0xFFFCEFD9);
 const bleuClair = Color(0xFFE9EFF6);
 const trait = Color(0xFFC5D2E0);
 
@@ -189,6 +195,9 @@ class PageVocale extends StatelessWidget {
     this.retour,
     this.occupe = false,
     this.refus,
+    this.tontine,
+    this.changer,
+    this.debut,
   });
 
   final String titre;
@@ -202,6 +211,15 @@ class PageVocale extends StatelessWidget {
   /// Texte du dernier refus.
   final String? refus;
 
+  /// Tontine de cet écran : son bandeau rappelle toujours le rôle.
+  final MaTontine? tontine;
+
+  /// Bouton du bandeau pour passer à une autre tontine.
+  final VoidCallback? changer;
+
+  /// À la place du retour : sa photo, sur l'accueil.
+  final Widget? debut;
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: retour == null,
@@ -211,12 +229,13 @@ class PageVocale extends StatelessWidget {
     child: Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: bleu,
+        backgroundColor: tontine?.role.couleur ?? bleu,
         foregroundColor: Colors.white,
-        toolbarHeight: 64,
+        toolbarHeight: debut == null ? 64 : 76,
+        leadingWidth: debut == null ? null : 76,
         automaticallyImplyLeading: false,
         leading: retour == null
-            ? null
+            ? debut
             : IconButton(
                 onPressed: retour,
                 icon: const Icon(Icons.arrow_back, size: 32),
@@ -238,24 +257,35 @@ class PageVocale extends StatelessWidget {
               : const SizedBox(height: 4),
         ),
       ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, place) => SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: place.maxHeight - 40),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 20,
-                children: [
-                  if (refus case final refus?) Refus(texte: refus),
-                  ...enfants,
-                ],
+      body: Column(
+        children: [
+          if (tontine case final tontine?)
+            BandeauRole(tontine: tontine, changer: changer),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: LayoutBuilder(
+                builder: (context, place) => SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: place.maxHeight - 40,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 20,
+                      children: [
+                        if (refus case final refus?) Refus(texte: refus),
+                        ...enfants,
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     ),
   );

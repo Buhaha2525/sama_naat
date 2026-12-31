@@ -1,4 +1,4 @@
-Voix à enregistrer pour l'entrée dans l'application (US-02)
+Voix à enregistrer
 
 Déposez chaque fichier dans assets/voix/wo/ ou assets/voix/fr/, avec son numéro
 comme nom : P01.m4a. Il est joué sans changer le code. Sans fichier, la voix
@@ -119,3 +119,150 @@ E29
 E30
   français : Vous ne pouvez pas faire cela. Parlez avec le responsable.
   wolof    : (à écrire)
+E31
+  français : Ici, vous êtes gérant de {tontine}.
+  wolof    : (à écrire)
+E32
+  français : Ici, vous êtes gestionnaire de {tontine}. Vous aidez le gérant.
+  wolof    : (à écrire)
+E33
+  français : Ici, vous êtes trésorier de {tontine}.
+  wolof    : (à écrire)
+E34
+  français : Ici, vous êtes simple membre de {tontine}.
+  wolof    : (à écrire)
+E35
+  français : Choisissez une tontine. La clé veut dire gérant. La personne veut dire simple membre.
+  wolof    : (à écrire)
+E36
+  français : Voici votre cotisation, votre tour et vos paiements.
+  wolof    : (à écrire)
+E37
+  français : Vous ne cotisez pas encore dans cette tontine.
+  wolof    : (à écrire)
+E38
+  français : Voici les membres de la tontine.
+  wolof    : (à écrire)
+E39
+  français : Voici {prenom}.
+  wolof    : (à écrire)
+E40
+  français : Vous avez commencé une tontine. Touchez le vert pour continuer, le rouge pour en faire une autre.
+  wolof    : (à écrire)
+E41
+  français : Comment marche votre tontine ? Touchez une image pour écouter.
+  wolof    : (à écrire)
+E42
+  français : Chacun son tour. À chaque tour, une ou plusieurs personnes reçoivent l’argent.
+  wolof    : (à écrire)
+E43
+  français : Épargne et partage. On garde l’argent ensemble, puis on le partage à la fin.
+  wolof    : (à écrire)
+E44
+  français : Fête ou événement. On garde l’argent pour la Tabaski, un mariage ou un baptême.
+  wolof    : (à écrire)
+E45
+  français : Caisse d’entraide. L’argent aide un membre en cas de coup dur.
+  wolof    : (à écrire)
+E46
+  français : Autre règle. Vous direz votre règle avec votre voix.
+  wolof    : (à écrire)
+E47
+  français : Choisissez une image et une couleur pour reconnaître votre tontine.
+  wolof    : (à écrire)
+E48
+  français : Quel est le nom de votre tontine ? Touchez le micro, parlez, puis touchez encore.
+  wolof    : (à écrire)
+E49
+  français : Quel est le nom de cette catégorie ? Touchez le micro, parlez, puis touchez encore.
+  wolof    : (à écrire)
+E50
+  français : Combien donne chaque personne ? Touchez les billets pour ajouter.
+  wolof    : (à écrire)
+E51
+  français : Quand faut-il payer ? Touchez une ligne pour écouter.
+  wolof    : (à écrire)
+E52
+  français : Chaque jour.
+  wolof    : (à écrire)
+E53
+  français : Chaque semaine.
+  wolof    : (à écrire)
+E54
+  français : Toutes les deux semaines.
+  wolof    : (à écrire)
+E55
+  français : Chaque mois.
+  wolof    : (à écrire)
+E56
+  français : Choisissez le nombre de jours avec plus et moins.
+  wolof    : (à écrire)
+E57
+  français : Quel jour commence la tontine ?
+  wolof    : (à écrire)
+E58
+  français : Combien de temps gardez-vous l’argent ?
+  wolof    : (à écrire)
+E59
+  français : Trois mois.
+  wolof    : (à écrire)
+E60
+  français : Six mois.
+  wolof    : (à écrire)
+E61
+  français : Un an.
+  wolof    : (à écrire)
+E62
+  français : Dites votre règle. Touchez le micro, parlez, puis touchez encore. Tous les membres pourront l’écouter.
+  wolof    : (à écrire)
+E63
+  français : Qui participe ? Touchez les personnes.
+  wolof    : (à écrire)
+E64
+  français : Voulez-vous une autre catégorie, avec ses membres, son montant et sa caisse ? Touchez le vert pour oui, le rouge pour non.
+  wolof    : (à écrire)
+E65
+  français : C’est fait. Votre tontine est créée.
+  wolof    : (à écrire)
+E66
+  français : Votre tontine est gardée en brouillon. Elle commence quand il y a au moins deux membres dans chaque catégorie.
+  wolof    : (à écrire)
+E67
+  français : Cette tontine est déjà créée. Regardez ses règles.
+  wolof    : (à écrire)
+E68
+  français : Ce jour est passé. Choisissez un autre jour.
+  wolof    : (à écrire)
+E69
+  français : Une personne n’est plus là. Choisissez encore les membres.
+  wolof    : (à écrire)
+E70
+  français : Le micro ne marche pas. Vous pouvez écrire.
+  wolof    : (à écrire)
+E71
+  français : Je n’ai rien entendu. Essayez encore.
+  wolof    : (à écrire)
+E72
+  français : Il faut au moins deux membres dans chaque catégorie pour commencer.
+  wolof    : (à écrire)
+E73
+  français : Commencer la tontine ? Touchez le vert pour oui, le rouge pour non.
+  wolof    : (à écrire)
+E74
+  français : Mettre la tontine en pause ? Touchez le vert pour oui, le rouge pour non.
+  wolof    : (à écrire)
+E75
+  français : Reprendre la tontine ? Touchez le vert pour oui, le rouge pour non.
+  wolof    : (à écrire)
+E76
+  français : Terminer la tontine ? Elle ne pourra pas recommencer. Touchez le vert pour oui, le rouge pour non.
+  wolof    : (à écrire)
+E77
+  français : Voici votre tontine. {resume} Si c’est juste, touchez le vert. Sinon, touchez ce qu’il faut changer.
+  wolof    : (ne pas enregistrer : montants et dates, voir US-06)
+E78
+  français : Voici votre tontine. {resume} Il faut au moins deux membres pour commencer : elle reste en brouillon.
+  wolof    : (ne pas enregistrer : montants et dates, voir US-06)
+E79
+  français : Règles de la tontine. {resume}
+  wolof    : (ne pas enregistrer : montants et dates, voir US-06)

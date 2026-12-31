@@ -5,6 +5,7 @@ import 'package:qr/qr.dart';
 
 import '../entree/composants.dart';
 import '../reseau/api.dart';
+import '../tontines/ma_tontine.dart';
 import '../voix/messages.dart';
 import 'gestion.dart';
 
@@ -26,6 +27,7 @@ class EcransGestion extends StatelessWidget {
           EtapeGestion.confirmerBlocage ||
           EtapeGestion.bloque => 'Téléphone perdu',
         },
+        tontine: g.tontine,
         retour: g.revenir,
         ecouter: g.ecouter,
         occupe: g.occupe,
@@ -44,20 +46,19 @@ class EcransGestion extends StatelessWidget {
             const GrandeImage(Icons.groups),
             Texte(Message.aucunMembre.texte()),
           ] else
-            for (final MapEntry(key: tontine, value: liste) in membres.entries)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
-                children: [
-                  Texte(tontine.nom),
-                  for (final m in liste)
-                    _LigneMembre(
-                      membre: m,
-                      photo: g.photos[m.id],
-                      action: libre ? () => g.choisir(tontine, m) : null,
-                    ),
-                ],
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                for (final m in membres)
+                  _LigneMembre(
+                    membre: m,
+                    photo: g.photos[m.id],
+                    peutInviter: g.tontine.peutInviter,
+                    action: libre ? () => g.choisir(m) : null,
+                  ),
+              ],
+            ),
         ] else if (libre)
           GrandBouton(
             icone: Icons.refresh,
@@ -71,11 +72,12 @@ class EcransGestion extends StatelessWidget {
         Center(child: Portrait(photo: g.photos[g.choisi!.id])),
         Texte(g.choisi!.prenom, taille: 32),
         _Statut(entre: g.choisi!.entre),
-        GrandBouton(
-          icone: Icons.qr_code_2,
-          texte: 'Montrer son QR code',
-          action: libre ? g.inviter : null,
-        ),
+        if (g.tontine.peutInviter)
+          GrandBouton(
+            icone: Icons.qr_code_2,
+            texte: 'Montrer son QR code',
+            action: libre ? g.inviter : null,
+          ),
         if (g.peutBloquer)
           GrandBouton(
             icone: Icons.phonelink_lock,
@@ -185,11 +187,13 @@ class _LigneMembre extends StatelessWidget {
   const _LigneMembre({
     required this.membre,
     required this.photo,
+    required this.peutInviter,
     required this.action,
   });
 
   final Membre membre;
   final Uint8List? photo;
+  final bool peutInviter;
   final VoidCallback? action;
 
   @override
@@ -210,17 +214,39 @@ class _LigneMembre extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(membre.prenom, style: const TextStyle(fontSize: 20)),
+              Text(
+                membre.moi ? '${membre.prenom} (vous)' : membre.prenom,
+                style: const TextStyle(fontSize: 20),
+              ),
+              if (membre.role != Role.membre)
+                Row(
+                  spacing: 6,
+                  children: [
+                    Icon(membre.role.icone, size: 22),
+                    Flexible(
+                      child: Text(
+                        membre.role.nom,
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                    ),
+                  ],
+                ),
               if (membre.numeroFin case final fin?)
                 Text('•• $fin', style: const TextStyle(fontSize: 15)),
             ],
           ),
         ),
         Icon(
-          membre.entre ? Icons.check_circle : Icons.qr_code_2,
+          membre.entre
+              ? Icons.check_circle
+              : peutInviter
+              ? Icons.qr_code_2
+              : Icons.radio_button_unchecked,
           size: 36,
           color: membre.entre ? vert : bleu,
-          semanticLabel: membre.entre ? 'Déjà dans l’application' : 'À inviter',
+          semanticLabel: membre.entre
+              ? 'Déjà dans l’application'
+              : 'Pas encore dans l’application',
         ),
       ],
     ),

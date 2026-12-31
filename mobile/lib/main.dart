@@ -11,6 +11,7 @@ import 'entree/ecrans_entree.dart';
 import 'entree/entree.dart';
 import 'entree/lecteur_sms.dart';
 import 'reseau/api.dart';
+import 'voix/micro.dart';
 import 'voix/voix.dart';
 
 void main() {
@@ -22,6 +23,7 @@ void main() {
         api: Api(),
         acces: const Acces(CoffreDuTelephone()),
         voix: VoixDuTelephone(),
+        micro: MicroDuTelephone(),
         biometrie: BiometrieDuTelephone(),
         lecteurSms: LecteurSmsDuTelephone(),
       ),
@@ -91,8 +93,7 @@ class _DemarrageState extends State<_Demarrage> with WidgetsBindingObserver {
       _partiLe = null;
       if (parti != null &&
           DateTime.now().difference(parti) >= _absencePermise &&
-          (_entree?.etape == Etape.accueil ||
-              _entree?.etape == Etape.gestion)) {
+          (_entree?.deverrouillee ?? false)) {
         unawaited(_entree!.verrouiller());
       }
     }

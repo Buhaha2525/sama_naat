@@ -17,6 +17,9 @@ abstract interface class Voix {
     Uint8List? avant,
   });
 
+  /// Joue seulement un son, comme le nom d'une tontine dit par son gérant.
+  Future<void> jouer(Uint8List son);
+
   Future<void> taire();
 }
 
@@ -49,12 +52,12 @@ class VoixDuTelephone implements Voix {
       if (tour != _tour) return;
       if (avant != null) {
         final fini = _lecteur.onPlayerComplete.first;
-        await _lecteur.play(BytesSource(avant));
-        await fini.timeout(const Duration(seconds: 5), onTimeout: () {});
+        await _lecteur.play(BytesSource(avant, mimeType: 'audio/mp4'));
+        await fini.timeout(const Duration(seconds: 12), onTimeout: () {});
         if (tour != _tour) return;
       }
       final fichier = 'assets/voix/$langue/${message.fichier}.m4a';
-      if (connus.contains(fichier)) {
+      if (!message.toujoursLu && connus.contains(fichier)) {
         await _lecteur.play(AssetSource(fichier.substring('assets/'.length)));
         return;
       }
@@ -64,6 +67,18 @@ class VoixDuTelephone implements Voix {
       await _synthese.speak(message.texte(valeurs));
     } catch (e) {
       // Sans son, l'écran reste utilisable : images, couleurs et texte.
+      debugPrint('voix : $e');
+    }
+  }
+
+  @override
+  Future<void> jouer(Uint8List son) async {
+    final tour = ++_tour;
+    try {
+      await _couper();
+      if (tour != _tour) return;
+      await _lecteur.play(BytesSource(son, mimeType: 'audio/mp4'));
+    } catch (e) {
       debugPrint('voix : $e');
     }
   }

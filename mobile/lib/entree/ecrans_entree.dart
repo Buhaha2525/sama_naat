@@ -2,7 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../creation/ecrans_creation.dart';
 import '../gestion/ecrans_gestion.dart';
+import '../participation/ecran_participation.dart';
+import '../regles/ecran_regles.dart';
+import '../tontines/ecrans_tontines.dart';
 import '../voix/messages.dart';
 import 'composants.dart';
 import 'entree.dart';
@@ -47,6 +51,17 @@ class EcransEntree extends StatelessWidget {
     builder: (context, _) {
       final e = entree;
       if (e.gestion case final gestion?) return EcransGestion(gestion: gestion);
+      if (e.participation case final participation?) {
+        return EcranParticipation(participation: participation);
+      }
+      if (e.creation case final creation?) {
+        return EcransCreation(creation: creation);
+      }
+      if (e.regles case final regles?) return EcranRegles(regles: regles);
+      if (e.etape == Etape.mesTontines) return EcranMesTontines(entree: e);
+      if (e.tontine case final tontine? when e.etape == Etape.accueil) {
+        return AccueilTontine(entree: e, tontine: tontine);
+      }
       final retour = switch (e.etape) {
         Etape.scanner => e.changerDeLangue,
         Etape.codeGerant || Etape.numero || Etape.codeSms => e.revenirAuScanner,
@@ -73,7 +88,12 @@ class EcransEntree extends StatelessWidget {
     Etape.consentement => 'Votre accord',
     Etape.choisirSecret || Etape.repeterSecret => 'Code secret',
     Etape.ouvrir => 'Ouvrir',
-    Etape.accueil || Etape.gestion => 'Bienvenue',
+    Etape.accueil ||
+    Etape.mesTontines ||
+    Etape.gestion ||
+    Etape.creation ||
+    Etape.regles ||
+    Etape.participation => 'Bienvenue',
     Etape.arret => 'Arrêt',
   };
 
@@ -226,16 +246,16 @@ class EcransEntree extends StatelessWidget {
           quandComplet: e.ouvrirParSecret,
         ),
       ],
-      // Provisoire : l'accueil du membre a sa propre carte.
-      Etape.accueil || Etape.gestion => [
+      // Juste après l'entrée, tant que la liste des tontines n'est pas arrivée.
+      // Les autres étapes ont leur propre écran.
+      Etape.accueil ||
+      Etape.mesTontines ||
+      Etape.gestion ||
+      Etape.creation ||
+      Etape.regles ||
+      Etape.participation => [
         const GrandeImage(Icons.check_circle, couleur: vert),
         Texte(Message.bienvenue.texte(e.valeurs), taille: 24),
-        if (e.gerees.isNotEmpty)
-          GrandBouton(
-            icone: Icons.groups,
-            texte: 'Les membres',
-            action: e.ouvrirGestion,
-          ),
       ],
       Etape.arret => [
         GrandeImage(
