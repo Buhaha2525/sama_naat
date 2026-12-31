@@ -3,6 +3,9 @@
     <!-- La caméra ne sert qu'au QR code ; sans elle, on tape le code de 6 chiffres. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Le micro ne sert qu'à dire le nom ou la règle d'une tontine ; sans lui, on écrit. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Ni sauvegarde Google ni transfert vers un autre téléphone : la clé de la
          base ne quitte pas l'appareil, une copie serait donc illisible. -->
     <application

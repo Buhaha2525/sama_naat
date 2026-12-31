@@ -7,11 +7,14 @@ import 'package:flutter/foundation.dart';
 import '../acces/acces.dart';
 import '../acces/biometrie.dart';
 import '../base/base_locale.dart';
+import '../creation/creation.dart';
 import '../gestion/gestion.dart';
 import '../participation/participation.dart';
+import '../regles/regles.dart';
 import '../reseau/api.dart';
 import '../tontines/ma_tontine.dart';
 import '../voix/messages.dart';
+import '../voix/micro.dart';
 import '../voix/voix.dart';
 import 'lecteur_sms.dart';
 
@@ -37,6 +40,12 @@ enum Etape {
   /// « Ma participation » : voir [Entree.participation].
   participation,
 
+  /// « Nouvelle tontine » : voir [Entree.creation].
+  creation,
+
+  /// « Règles de la tontine » : voir [Entree.regles].
+  regles,
+
   /// Refus : seul un nouveau QR code permet de continuer.
   arret,
 }
@@ -57,6 +66,7 @@ class Entree extends ChangeNotifier {
     required this.api,
     required this.acces,
     required this.voix,
+    required this.micro,
     required this.biometrie,
     required this.lecteurSms,
     String? plateforme,
@@ -66,6 +76,7 @@ class Entree extends ChangeNotifier {
   final Api api;
   final Acces acces;
   final Voix voix;
+  final Micro micro;
   final Biometrie biometrie;
   final LecteurSms lecteurSms;
   final String _plateforme;
@@ -105,6 +116,12 @@ class Entree extends ChangeNotifier {
   /// Présent pendant [Etape.participation] seulement.
   MaParticipation? participation;
 
+  /// Présent pendant [Etape.creation] seulement.
+  Creation? creation;
+
+  /// Présent pendant [Etape.regles] seulement.
+  ReglesTontine? regles;
+
   Uint8List? _prenomDit;
   String? _entree;
   String? _secret;
@@ -132,6 +149,8 @@ class Entree extends ChangeNotifier {
         Etape.mesTontines => Message.mesTontines,
         Etape.accueil ||
         Etape.gestion ||
+        Etape.creation ||
+        Etape.regles ||
         Etape.participation => tontine?.role.message ?? Message.bienvenue,
         Etape.arret => motifArret,
       };
@@ -153,6 +172,8 @@ class Entree extends ChangeNotifier {
     Etape.accueil ||
     Etape.mesTontines ||
     Etape.gestion ||
+    Etape.creation ||
+    Etape.regles ||
     Etape.participation => true,
     _ => false,
   };
@@ -170,6 +191,8 @@ class Entree extends ChangeNotifier {
     _ferme = true;
     gestion?.dispose();
     participation?.dispose();
+    creation?.dispose();
+    regles?.dispose();
     unawaited(lecteurSms.arreter());
     unawaited(voix.taire());
     super.dispose();
@@ -185,6 +208,10 @@ class Entree extends ChangeNotifier {
     gestion = null;
     participation?.dispose();
     participation = null;
+    creation?.dispose();
+    creation = null;
+    regles?.dispose();
+    regles = null;
     etape = suivante;
     erreur = null;
   }
@@ -316,7 +343,10 @@ class Entree extends ChangeNotifier {
       if (_ferme) return;
       // Un rôle donné ou retiré change l'accueil tout de suite.
       final change = tontine == null || tontine!.role != avant?.role;
-      if (deverrouillee && etape != Etape.mesTontines && change) {
+      if (deverrouillee &&
+          etape != Etape.mesTontines &&
+          etape != Etape.creation &&
+          change) {
         if (tontines.isNotEmpty || avant != null) {
           _ouvrirAccueil(muet: avant == null);
         }
@@ -386,8 +416,11 @@ class Entree extends ChangeNotifier {
     }
   }
 
-  Future<void> _dire(Message message, Map<String, String> valeurs) =>
-      voix.dire(message, langue: langue, valeurs: valeurs);
+  Future<void> _dire(
+    Message message,
+    Map<String, String> valeurs, {
+    Uint8List? avant,
+  }) => voix.dire(message, langue: langue, valeurs: valeurs, avant: avant);
 
   /// Les membres : le gérant invite, ou bloque un téléphone perdu.
   Future<void> ouvrirGestion() async {
@@ -424,6 +457,55 @@ class Entree extends ChangeNotifier {
     );
     _changer();
     await ouverte.charger();
+  }
+
+  /// Une nouvelle tontine, dont la personne devient le gérant.
+  Future<void> ouvrirCreation() async {
+    final session = await acces.session();
+    final commencee = await base.lireReglage('nouvelle_tontine');
+    if (_ferme || session == null || !deverrouillee) return;
+    if (etape == Etape.creation) return;
+    _changerEtape(Etape.creation);
+    creation = Creation(
+      api: api,
+      session: session,
+      dire: _dire,
+      voix: voix,
+      micro: micro,
+      commencee: commencee,
+      garder: (json) => base.ecrireReglage('nouvelle_tontine', json),
+      quitter: () =>
+          _aller(tontines.isEmpty ? Etape.accueil : Etape.mesTontines),
+      terminer: _ouvrirNouvelle,
+      sessionFermee: () => _fermerSession(session),
+    )..ouvrir();
+    _changer();
+  }
+
+  Future<void> _ouvrirNouvelle(String id) async {
+    _tontineOuverte = id;
+    await base.ecrireReglage('tontine_ouverte', id);
+    await _verifierSession();
+    if (!_ferme && etape == Etape.creation) _ouvrirAccueil();
+  }
+
+  /// Le type, la durée et qui les a choisis, pour tous les membres.
+  Future<void> ouvrirRegles() async {
+    final session = await acces.session();
+    final t = tontine;
+    if (_ferme || session == null || t == null || !deverrouillee) return;
+    _changerEtape(Etape.regles);
+    final ouvertes = regles = ReglesTontine(
+      api: api,
+      session: session,
+      tontine: t,
+      dire: _dire,
+      voix: voix,
+      quitter: revenirAccueil,
+      sessionFermee: () => _fermerSession(session),
+    );
+    _changer();
+    await ouvertes.charger();
   }
 
   // ---- Entrée ----
@@ -554,6 +636,7 @@ class Entree extends ChangeNotifier {
         _photos.clear();
         await base.ecrireReglage('tontines', '[]');
         await base.ecrireReglage('tontine_ouverte', '');
+        await base.ecrireReglage('nouvelle_tontine', '');
         _entree = null;
         _aller(Etape.choisirSecret);
       });

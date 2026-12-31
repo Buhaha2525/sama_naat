@@ -1,6 +1,7 @@
 -- name: ListMyTontines :many
 -- Une personne peut avoir un rôle sans cotiser : la tontine apparaît quand même.
-SELECT t.id AS tontine_id, t.name AS tontine_name, m.id AS member_id, m.first_name,
+-- Un brouillon ne se montre qu'à ceux qui le préparent.
+SELECT t.id AS tontine_id, t.name AS tontine_name, t.status, t.icon, t.color, m.id AS member_id, m.first_name,
        coalesce(m.photo_id IS NOT NULL, false)::boolean AS has_photo,
        coalesce((SELECT array_agg(r.role_code ORDER BY r.role_code) FROM user_roles r
                  WHERE r.user_id = @user_id::uuid AND r.tontine_id = t.id), '{}')::text[] AS roles,
@@ -11,7 +12,7 @@ SELECT t.id AS tontine_id, t.name AS tontine_name, m.id AS member_id, m.first_na
                  ORDER BY r.created_at LIMIT 1), '')::text AS manager_name
 FROM tontines t
 LEFT JOIN members m ON m.tontine_id = t.id AND m.user_id = @user_id::uuid AND m.left_at IS NULL
-WHERE m.id IS NOT NULL
+WHERE (m.id IS NOT NULL AND t.status <> 'draft')
    OR EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = @user_id::uuid AND r.tontine_id = t.id)
 ORDER BY t.created_at, t.id;
 

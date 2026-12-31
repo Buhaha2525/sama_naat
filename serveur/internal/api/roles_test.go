@@ -80,7 +80,7 @@ func TestGerantIciSimpleMembreAilleurs(t *testing.T) {
 		t.Fatal(liste)
 	}
 	ici, ailleurs := liste[0].(corps), liste[1].(corps)
-	if len(ici["roles"].([]any)) != 1 || len(ici["droits"].([]any)) != 5 || ici["membres"] != 2.0 {
+	if len(ici["roles"].([]any)) != 1 || len(ici["droits"].([]any)) != 6 || ici["membres"] != 2.0 {
 		t.Fatal(ici)
 	}
 	if len(ailleurs["roles"].([]any)) != 0 || len(ailleurs["droits"].([]any)) != 0 ||

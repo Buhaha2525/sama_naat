@@ -3,6 +3,7 @@ import 'package:sama_naat/acces/biometrie.dart';
 import 'package:sama_naat/base/cle_base.dart';
 import 'package:sama_naat/entree/lecteur_sms.dart';
 import 'package:sama_naat/voix/messages.dart';
+import 'package:sama_naat/voix/micro.dart';
 import 'package:sama_naat/voix/voix.dart';
 
 class FauxCoffre implements Coffre {
@@ -20,6 +21,10 @@ class FauxCoffre implements Coffre {
 
 class FausseVoix implements Voix {
   final dits = <Message>[];
+
+  /// Texte complet du dernier message, valeurs comprises.
+  String dernier = '';
+  final joues = <Uint8List>[];
   String? langue;
 
   @override
@@ -30,8 +35,12 @@ class FausseVoix implements Voix {
     Uint8List? avant,
   }) async {
     dits.add(message);
+    dernier = message.texte(valeurs);
     this.langue = langue;
   }
+
+  @override
+  Future<void> jouer(Uint8List son) async => joues.add(son);
 
   @override
   Future<void> taire() async {}
@@ -57,4 +66,20 @@ class FauxLecteurSms implements LecteurSms {
 
   @override
   Future<void> arreter() async {}
+}
+
+class FauxMicro implements Micro {
+  bool permis = true;
+
+  /// Ce que la personne « dit ». Vide : rien n'est entendu.
+  Uint8List? son = Uint8List.fromList([1, 2, 3]);
+
+  @override
+  Future<bool> demarrer() async => permis;
+
+  @override
+  Future<Uint8List?> arreter() async => son;
+
+  @override
+  Future<void> annuler() async {}
 }

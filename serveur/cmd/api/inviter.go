@@ -85,8 +85,8 @@ func demo(ctx context.Context, cfg config.Config, journal *slog.Logger) error {
 			ON CONFLICT (phone) DO UPDATE SET updated_at = now() RETURNING id`).Scan(&compte); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO tontines (created_by, name, status)
-			VALUES ($1, 'Marché Sandaga', 'active') RETURNING id`, compte).Scan(&tontine); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO tontines (created_by, name, status, icon, color)
+			VALUES ($1, 'Marché Sandaga', 'active', 'panier', '#1E6B45') RETURNING id`, compte).Scan(&tontine); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO user_roles (user_id, role_code, tontine_id)
@@ -130,6 +130,13 @@ func argentDEssai(ctx context.Context, tx pgx.Tx, khady, tontine, membre uuid.UU
 			INSERT INTO members (tontine_id, user_id, first_name, phone) SELECT @tontine, id, 'Fatou', '+221775550118' FROM fatou
 		), categorie AS (
 			INSERT INTO categories (tontine_id, kind, name) VALUES (@tontine, 'turns', 'Semaine') RETURNING id
+		), regle AS (
+			INSERT INTO category_rules (category_id, kind, chosen_by) SELECT id, 'turns', @khady::uuid FROM categorie
+		), calendrier AS (
+			INSERT INTO contribution_schedules (category_id, amount, frequency, starts_on, created_by)
+			SELECT id, 5000, 'weekly', current_date - 4, @khady FROM categorie
+		), caisse AS (
+			INSERT INTO cash_registers (category_id) SELECT id FROM categorie
 		), inscrite AS (
 			INSERT INTO category_members (tontine_id, category_id, member_id)
 			SELECT @tontine, id, @membre::uuid FROM categorie RETURNING id, category_id
@@ -145,7 +152,7 @@ func argentDEssai(ctx context.Context, tx pgx.Tx, khady, tontine, membre uuid.UU
 			FROM inscrite i, fatou f RETURNING id, category_member_id
 		), part AS (
 			INSERT INTO distributions (category_id, turn_id, category_member_id, amount, status, created_by, validated_by, validated_at)
-			SELECT t.category_id, t.id, i.id, 50000, 'validated', @khady::uuid, @khady, now() FROM tour t, inscrite i WHERE t.number = 3
+			SELECT t.category_id, t.id, i.id, 50000, 'validated', @khady, @khady, now() FROM tour t, inscrite i WHERE t.number = 3
 		)
 		INSERT INTO payment_allocations (category_member_id, payment_id, contribution_id, amount)
 		SELECT p.category_member_id, p.id, d.id, 5000 FROM paiement p, due d WHERE d.due_on < current_date`,
@@ -158,7 +165,8 @@ func argentDEssai(ctx context.Context, tx pgx.Tx, khady, tontine, membre uuid.UU
 			INSERT INTO users (phone) VALUES ('+221775550199')
 			ON CONFLICT (phone) DO UPDATE SET updated_at = now() RETURNING id
 		), thies AS (
-			INSERT INTO tontines (created_by, name, status) SELECT id, 'Couturières de Thiès', 'active' FROM ndeye RETURNING id
+			INSERT INTO tontines (created_by, name, status, icon, color)
+			SELECT id, 'Couturières de Thiès', 'active', 'couture', '#7A2E6E' FROM ndeye RETURNING id
 		), role AS (
 			INSERT INTO user_roles (user_id, role_code, tontine_id) SELECT ndeye.id, 'manager', thies.id FROM ndeye, thies
 		)

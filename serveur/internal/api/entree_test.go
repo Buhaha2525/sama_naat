@@ -49,6 +49,7 @@ type monde struct {
 	khady, sira     uuid.UUID
 	sessionKhady    string
 	tontine, compte uuid.UUID
+	medias          string
 }
 
 const numeroSira = "+221775550177"
@@ -56,8 +57,8 @@ const numeroSira = "+221775550177"
 func nouveauMonde(t *testing.T) *monde {
 	t.Helper()
 	t.Parallel()
-	m := &monde{t: t, db: basetest.Nouvelle(t), poste: &faussePoste{}, maintenant: time.Now()}
-	medias := t.TempDir()
+	m := &monde{t: t, db: basetest.Nouvelle(t), poste: &faussePoste{}, maintenant: time.Now(), medias: t.TempDir()}
+	medias := m.medias
 	if err := os.WriteFile(filepath.Join(medias, "sira.png"), []byte("image"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +80,7 @@ func nouveauMonde(t *testing.T) *monde {
 }
 
 func (m *monde) nouvelleTontine(responsable uuid.UUID, prenom string) (tontine, membre uuid.UUID) {
-	tontine = m.id(`INSERT INTO tontines (created_by, name) VALUES ($1, 'Marché')`, responsable)
+	tontine = m.id(`INSERT INTO tontines (created_by, name, status) VALUES ($1, 'Marché', 'active')`, responsable)
 	m.id(`INSERT INTO user_roles (user_id, role_code, tontine_id) VALUES ($1, 'manager', $2)`, responsable, tontine)
 	membre = m.id(`INSERT INTO members (tontine_id, user_id, first_name) VALUES ($1, $2, $3)`, tontine, responsable, prenom)
 	return

@@ -2,8 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../creation/ecrans_creation.dart';
 import '../gestion/ecrans_gestion.dart';
 import '../participation/ecran_participation.dart';
+import '../regles/ecran_regles.dart';
 import '../tontines/ecrans_tontines.dart';
 import '../voix/messages.dart';
 import 'composants.dart';
@@ -52,6 +54,10 @@ class EcransEntree extends StatelessWidget {
       if (e.participation case final participation?) {
         return EcranParticipation(participation: participation);
       }
+      if (e.creation case final creation?) {
+        return EcransCreation(creation: creation);
+      }
+      if (e.regles case final regles?) return EcranRegles(regles: regles);
       if (e.etape == Etape.mesTontines) return EcranMesTontines(entree: e);
       if (e.tontine case final tontine? when e.etape == Etape.accueil) {
         return AccueilTontine(entree: e, tontine: tontine);
@@ -85,6 +91,8 @@ class EcransEntree extends StatelessWidget {
     Etape.accueil ||
     Etape.mesTontines ||
     Etape.gestion ||
+    Etape.creation ||
+    Etape.regles ||
     Etape.participation => 'Bienvenue',
     Etape.arret => 'Arrêt',
   };
@@ -243,6 +251,8 @@ class EcransEntree extends StatelessWidget {
       Etape.accueil ||
       Etape.mesTontines ||
       Etape.gestion ||
+      Etape.creation ||
+      Etape.regles ||
       Etape.participation => [
         const GrandeImage(Icons.check_circle, couleur: vert),
         Texte(Message.bienvenue.texte(e.valeurs), taille: 24),

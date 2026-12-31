@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../entree/composants.dart';
 import '../voix/messages.dart';
+import 'types.dart';
 
 /// Rôle montré pour une tontine, du plus au moins responsable. Une couleur, une
 /// image et un mot : le rôle se comprend sans lire.
@@ -43,6 +44,9 @@ class MaTontine {
   const MaTontine({
     required this.id,
     this.nom = '',
+    this.etat = EtatTontine.active,
+    this.image,
+    this.couleur,
     this.membre,
     this.prenom,
     this.aUnePhoto = false,
@@ -55,6 +59,9 @@ class MaTontine {
   factory MaTontine.fromJson(Map<String, Object?> json) => MaTontine(
     id: json['tontine']! as String,
     nom: json['nom'] as String? ?? '',
+    etat: EtatTontine.parCode(json['etat']),
+    image: json['image'] as String?,
+    couleur: json['couleur'] as String?,
     membre: json['membre'] as String?,
     prenom: json['prenom'] as String?,
     aUnePhoto: json['photo'] == true,
@@ -74,6 +81,11 @@ class MaTontine {
 
   final String id;
   final String nom;
+  final EtatTontine etat;
+
+  /// Image et couleur choisies par le gérant, pour la reconnaître sans lire.
+  final String? image;
+  final String? couleur;
 
   /// Sa fiche de membre. Vide si la personne a un rôle sans cotiser.
   final String? membre;
@@ -87,11 +99,15 @@ class MaTontine {
   Role get role => Role.principal(roles);
   bool get voitLesMembres => droits.contains('voir_membres');
   bool get peutInviter => droits.contains('inviter');
+  bool get peutChangerEtat => droits.contains('changer_etat');
   bool get peutBloquer => droits.contains('bloquer_telephone');
 
   Map<String, Object?> toJson() => {
     'tontine': id,
     'nom': nom,
+    'etat': etat.code,
+    'image': image,
+    'couleur': couleur,
     'membre': membre,
     'prenom': prenom,
     'photo': aUnePhoto,

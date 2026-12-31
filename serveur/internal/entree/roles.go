@@ -31,6 +31,10 @@ func (s *Service) Autoriser(ctx context.Context, personne, tontine uuid.UUID, ac
 type Tontine struct {
 	Tontine uuid.UUID `json:"tontine"`
 	Nom     string    `json:"nom,omitempty"`
+	// Etat : draft, active, suspended ou finished.
+	Etat    string `json:"etat"`
+	Image   string `json:"image,omitempty"`
+	Couleur string `json:"couleur,omitempty"`
 	// Membre manque si la personne a un rôle sans cotiser elle-même.
 	Membre *uuid.UUID `json:"membre,omitempty"`
 	Prenom string     `json:"prenom,omitempty"`
@@ -55,7 +59,8 @@ func (s *Service) Tontines(ctx context.Context, ses Session) ([]Tontine, error) 
 	liste := make([]Tontine, 0, len(lignes))
 	for _, l := range lignes {
 		liste = append(liste, Tontine{
-			Tontine: l.TontineID, Nom: texte(l.TontineName), Membre: l.MemberID, Prenom: texte(l.FirstName),
+			Tontine: l.TontineID, Nom: texte(l.TontineName), Etat: l.Status,
+			Image: texte(l.Icon), Couleur: texte(l.Color), Membre: l.MemberID, Prenom: texte(l.FirstName),
 			Photo: l.HasPhoto, Roles: l.Roles, Droits: droits.Pour(l.Roles), Gerant: l.ManagerName, Membres: l.MemberCount,
 		})
 	}

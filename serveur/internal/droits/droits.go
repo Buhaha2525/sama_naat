@@ -25,6 +25,8 @@ const (
 	Encaisser        Action = "encaisser"
 	Remettre         Action = "remettre"
 	Repartir         Action = "repartir"
+	// ChangerEtat : démarrer, mettre en pause ou terminer la tontine.
+	ChangerEtat Action = "changer_etat"
 )
 
 type regle struct {
@@ -43,6 +45,7 @@ var regles = []regle{
 	{Encaisser, []string{Tresorier}},
 	{Remettre, []string{Tresorier}},
 	{Repartir, []string{Gerant}},
+	{ChangerEtat, []string{Gerant}},
 }
 
 // Roles rend les rôles qui permettent une action. Une action inconnue n'est

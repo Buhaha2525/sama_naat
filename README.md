@@ -87,6 +87,7 @@ Un rôle vaut pour une seule tontine : on peut être gérant ici et simple membr
 | Voir les membres | oui | oui | oui | | oui |
 | Ajouter, inviter un membre | oui | oui | | | |
 | Bloquer un téléphone perdu | oui | | | | oui |
+| Démarrer, mettre en pause, terminer la tontine | oui | | | | |
 | Répartir l'argent | oui | | | | |
 | Encaisser, remettre l'argent | | | oui | | |
 
@@ -95,6 +96,35 @@ Un rôle vaut pour une seule tontine : on peut être gérant ici et simple membr
 - `GET /v1/moi` : tontines de la personne, avec `roles` et `droits` dans chacune.
 - `GET /v1/tontines/{id}/participation` : sa cotisation, son tour et ses paiements, jamais ceux d'un autre.
 - `POST /v1/tontines/{id}/membres`, `/paiements`, `/repartitions`, `/remises` : le droit est déjà vérifié (403 `interdit`), mais l'action répond 501 `pas_encore_disponible` jusqu'à sa carte (US-05, US-09, US-13, US-14).
+
+## Créer une tontine (US-04)
+
+« Nouvelle tontine », dans « Mes tontines », pose une question par écran. La personne qui crée la tontine en devient le gérant. Le résumé est lu à voix haute, et rien ne part au serveur avant « Créer la tontine » : le brouillon reste sur le téléphone, même sans Internet ou si l'application se ferme.
+
+Une tontine a de une à cinq catégories. Chacune a son type, ses membres, son montant, son calendrier et sa caisse.
+
+| Type | Durée demandée |
+|---|---|
+| Chacun son tour | non |
+| Épargne et partage, fête ou événement | 3, 6 ou 12 mois |
+| Caisse d'entraide | non |
+| Autre règle, dite à la voix ou écrite | non |
+
+| Adresse | Qui | Rôle |
+|---|---|---|
+| `POST /v1/tontines` | Session | Crée la tontine et ses catégories en une fois. L'identifiant vient du téléphone : renvoyer la même demande ne crée rien de plus |
+| `GET /v1/connaissances` | Session | Personnes que l'on peut ajouter : celles des tontines dont on est gérant ou gestionnaire |
+| `GET /v1/tontines/{id}/regles`, `/sons/{son}` | Toute personne de la tontine | Page « Règles de la tontine » et ses voix |
+| `POST /v1/tontines/{id}/etat` | Gérant | `active`, `suspended` ou `finished` |
+
+Règles :
+
+- **États** : brouillon, active, en pause, terminée. Une tontine terminée ne repart pas. Une tontine dont une catégorie a moins de deux membres reste en brouillon, et les simples membres ne la voient pas.
+- **Règles** : le type, la durée, la personne qui les a choisis et la date sont dans `category_rules`. La base refuse de les modifier ou de les effacer.
+- **Membres** : la fiche est copiée dans la nouvelle tontine, sans le consentement. Les nouvelles personnes viendront avec l'US-05.
+- **Voix enregistrées** : le nom et la règle dits au micro sont gardés dans `DOSSIER_MEDIAS`, qui n'est **pas encore** dans les sauvegardes.
+
+Pas encore fait : modifier un brouillon déjà envoyé, calculer les cotisations (US-08), les tours (US-12) et le partage de l'épargne (US-20).
 
 ## Tests du serveur
 

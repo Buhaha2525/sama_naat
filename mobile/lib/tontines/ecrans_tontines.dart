@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../entree/composants.dart';
 import '../entree/entree.dart';
 import 'ma_tontine.dart';
+import 'types.dart';
 
 /// Accueil d'une tontine. Il change avec le rôle : seuls les boutons permis
 /// apparaissent.
@@ -27,7 +28,17 @@ class AccueilTontine extends StatelessWidget {
       changer: e.tontines.length > 1 ? e.voirMesTontines : null,
       debut: _BoutonPhoto(entree: e),
       enfants: [
-        GrandeImage(role.icone, couleur: role.couleur),
+        if (t.image == null)
+          GrandeImage(role.icone, couleur: role.couleur)
+        else
+          Center(
+            child: ImageTontine(
+              image: t.image,
+              couleur: t.couleur,
+              taille: 112,
+            ),
+          ),
+        if (t.etat != EtatTontine.active) Center(child: BadgeEtat(t.etat)),
         Texte(role.message.texte(e.valeurs), taille: 24),
         if (role == Role.membre)
           if (t.gerant case final gerant? when gerant.isNotEmpty)
@@ -47,6 +58,13 @@ class AccueilTontine extends StatelessWidget {
             secondaire: t.voitLesMembres,
             action: e.ouvrirParticipation,
           ),
+        GrandBouton(
+          icone: Icons.menu_book,
+          texte: 'Règles de la tontine',
+          couleur: role.couleur,
+          secondaire: true,
+          action: e.ouvrirRegles,
+        ),
       ],
     );
   }
@@ -104,6 +122,11 @@ class EcranMesTontines extends StatelessWidget {
                   ),
               ],
             ),
+        GrandBouton(
+          icone: Icons.add_circle_outline,
+          texte: 'Nouvelle tontine',
+          action: e.ouvrirCreation,
+        ),
       ],
     );
   }
@@ -165,10 +188,14 @@ class _LigneTontine extends StatelessWidget {
                       : '$n membre${n > 1 ? 's' : ''}',
                   style: const TextStyle(fontSize: 15),
                 ),
+                if (tontine.etat != EtatTontine.active) BadgeEtat(tontine.etat),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, size: 32),
+          if (tontine.image == null)
+            const Icon(Icons.chevron_right, size: 32)
+          else
+            ImageTontine(image: tontine.image, couleur: tontine.couleur),
         ],
       ),
     );

@@ -123,6 +123,8 @@ class Api {
     : _client = client ?? http.Client(),
       _racine = Uri.parse(adresse);
 
+  static const _delai = Duration(seconds: 15);
+
   final http.Client _client;
   final Uri _racine;
 
@@ -196,6 +198,43 @@ class Api {
               as List<Object?>)
           .cast<Map<String, Object?>>();
 
+  /// Personnes que le gérant connaît par ses autres tontines.
+  Future<List<Membre>> connaissances(String session) async => [
+    for (final p
+        in (await _get('/v1/connaissances', porteur: session))['personnes']!
+            as List<Object?>)
+      Membre.fromJson(p! as Map<String, Object?>),
+  ];
+
+  /// Renvoie l'état de la tontine créée : `active` ou `draft`. La même demande
+  /// peut être renvoyée sans créer une deuxième tontine.
+  Future<String> creerTontine(
+    String session,
+    Map<String, Object?> tontine,
+  ) async =>
+      (await _post(
+            '/v1/tontines',
+            tontine,
+            porteur: session,
+            // Les noms dits à la voix peuvent être longs à envoyer.
+            delai: const Duration(seconds: 60),
+          ))['etat']!
+          as String;
+
+  Future<Map<String, Object?>> regles(String session, String tontine) =>
+      _get('/v1/tontines/$tontine/regles', porteur: session);
+
+  /// Un nom ou une règle dits à la voix.
+  Future<Uint8List> sonDeLaTontine(
+    String session,
+    String tontine,
+    String son,
+  ) => _fichier('/v1/tontines/$tontine/sons/$son', session);
+
+  /// [etat] vaut `active`, `suspended` ou `finished`.
+  Future<void> changerEtat(String session, String tontine, String etat) =>
+      _post('/v1/tontines/$tontine/etat', {'etat': etat}, porteur: session);
+
   Future<List<Membre>> membres(String session, String tontine) async => [
     for (final m
         in (await _get(
@@ -248,14 +287,23 @@ class Api {
     String chemin,
     Map<String, Object?> corps, {
     String? porteur,
-  }) async =>
-      _json(await _demander('POST', chemin, porteur: porteur, corps: corps));
+    Duration delai = _delai,
+  }) async => _json(
+    await _demander(
+      'POST',
+      chemin,
+      porteur: porteur,
+      corps: corps,
+      delai: delai,
+    ),
+  );
 
   Future<http.Response> _demander(
     String methode,
     String chemin, {
     String? porteur,
     Map<String, Object?>? corps,
+    Duration delai = _delai,
   }) {
     final demande = http.Request(methode, _racine.resolve(chemin));
     if (porteur != null) demande.headers['Authorization'] = 'Bearer $porteur';
@@ -263,10 +311,7 @@ class Api {
       demande.headers['Content-Type'] = 'application/json; charset=utf-8';
       demande.body = jsonEncode(corps);
     }
-    return _client
-        .send(demande)
-        .then(http.Response.fromStream)
-        .timeout(const Duration(seconds: 15));
+    return _client.send(demande).then(http.Response.fromStream).timeout(delai);
   }
 
   static Map<String, Object?> _json(http.Response reponse) {

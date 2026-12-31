@@ -17,6 +17,10 @@ import (
 // tailleMaxCorps limite une requête JSON. Les photos passeront par le stockage de fichiers.
 const tailleMaxCorps = 1 << 20
 
+// tailleMaxCreation : une nouvelle tontine arrive avec ses noms et ses règles dits
+// à la voix.
+const tailleMaxCreation = 4 << 20
+
 // Base est ce dont l'API a besoin pour savoir si PostgreSQL répond.
 type Base interface {
 	Ping(ctx context.Context) error
@@ -43,6 +47,7 @@ func Nouvelle(base Base, entree *entree.Service, dossierMedias, version string, 
 	mux.HandleFunc("GET /v1/etat", s.etat)
 	s.routesEntree(mux)
 	s.routesRoles(mux)
+	s.routesTontines(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		s.erreur(w, r, http.StatusNotFound, "introuvable")
 	})
@@ -124,7 +129,11 @@ func (s *serveur) proteger(suite http.Handler) http.Handler {
 		w.Header().Set("X-Request-Id", id)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
-		r.Body = http.MaxBytesReader(w, r.Body, tailleMaxCorps)
+		limite := int64(tailleMaxCorps)
+		if r.URL.Path == cheminCreation {
+			limite = tailleMaxCreation
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limite)
 		defer func() {
 			if p := recover(); p != nil {
 				s.journal.Error("panne", "demande", id, "cause", p, "pile", string(debug.Stack()))

@@ -33,6 +33,9 @@ const _mois = [
   'décembre',
 ];
 
+/// « dimanche 3 janvier 2027 », pour une date qui peut être lointaine.
+String dateEnFrancais(DateTime jour) => '${jourEnFrancais(jour)} ${jour.year}';
+
 /// « dimanche 3 janvier ». [jour] est déjà un jour de Dakar.
 String jourEnFrancais(DateTime jour) =>
     '${_jours[jour.weekday - 1]} ${jour.day == 1 ? '1er' : jour.day} '
