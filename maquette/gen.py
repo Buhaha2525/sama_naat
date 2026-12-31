@@ -97,6 +97,7 @@ rows=[("Entrer dans l’application",[("langue","Bienvenue et langue"),("tel","C
 ("Régler un paiement contesté",[("responsableL","Alerte sur l’accueil"),("litige","Écouter et décider"),("litMotif","Garder, avec un motif"),("litMotifA","Annuler, avec un motif"),("litOK","Décision enregistrée"),("avisM","Message au membre"),("avisT","Message à la trésorière")]),
 ("Confirmer l’argent reçu",[("argentRecu","Avez-vous reçu l’argent ?"),("recuOui","Réponse Oui"),("recuNon","Réponse Non"),("nonRecu","Alerte chez la gérante"),("remis","Sans smartphone : remise"),("carte","Sans smartphone : sa carte"),("place","Sans smartphone : sa réponse"),("placeOK","Sans smartphone : réponse notée")]),
 ("Inviter un nouveau membre",[("ficheI","Fiche : bouton Inviter"),("invite","QR code à montrer"),("inviteCode","Code à dicter"),("inviteX","Code expiré"),("code6","Nouveau membre : taper le code"),("identiteS","Nouveau membre : est-ce vous ?"),("bienvenue","Nouveau membre : bienvenue"),("codeKO","Nouveau membre : code expiré")]),
+("Revoir les anciens tours",[("suivi5","Tour précédent (membre)"),("suivi1","Premier tour"),("suiviG5","Tour précédent (gérante)")]),
 ("Un rôle par tontine, et l’épargne partagée",[("tontines","Choisir sa tontine et son rôle"),("autre","Simple membre ailleurs"),("epargne","Épargne (membre)"),("epargneG","Épargne (gérante)"),("partageFin","Jour du partage"),("regles","Règles et historique")]),
 ("Créer une tontine",[("c0","Type de tontine"),("c1","Nom et image"),("c2","Cotisation"),("cd","Durée de l’épargne"),("c3","Membres"),("c4","Résumé")])]
 boards={"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"Maquette cliquable","is_interactive":True,"page":"ecrans"}}
@@ -107,7 +108,7 @@ for r,(t,scr) in enumerate(rows):
     notes[f"t{r}"]={"x":0,"y":y-240,"text":t,"kind":"title1","maxW":1840,"page":"ecrans"}
     for i,(e,ti) in enumerate(scr):
         f=f"Ecran-{e}.dc.html"
-        w(f,ti,f'<div style="width: 390px; height: 844px; overflow: hidden"><dc-import name="Main" ecran="{'fiche' if e=='ficheI' else 'invite' if e=='inviteX' else 'identite' if e=='identiteS' else 'suivi' if e=='suiviG' else 'epargne' if e=='epargneG' else 'responsable' if e=='responsableL' else 'litMotif' if e=='litMotifA' else e}" scene="{e}" hint-size="390px,844px"></dc-import></div>',"class Component extends DCLogic { renderVals() { return {}; } }",{"$preview":{"width":390,"height":844}})
+        w(f,ti,f'<div style="width: 390px; height: 844px; overflow: hidden"><dc-import name="Main" ecran="{'fiche' if e=='ficheI' else 'invite' if e=='inviteX' else 'identite' if e=='identiteS' else 'suivi' if e.startswith('suivi') else 'epargne' if e=='epargneG' else 'responsable' if e=='responsableL' else 'litMotif' if e=='litMotifA' else e}" scene="{e}" hint-size="390px,844px"></dc-import></div>',"class Component extends DCLogic { renderVals() { return {}; } }",{"$preview":{"width":390,"height":844}})
         boards[f]={"x":i*470,"y":y,"w":390,"h":844,"title":ti,"page":"ecrans"}; order.append(f)
     y+=844+400
 for i,(n,a,b) in enumerate([("Icone",48,48),("Visage",100,100),("Billet",120,64)]):
