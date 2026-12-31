@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Maquette d’essai tontine</title>
+<meta name="claude:search" content="Version de la maquette de l’application de tontine faite pour les essais sur téléphone. L’animateur choisit une personne et une des sept tâches, lit la consigne, puis donne le téléphone. La page mesure le temps, garde le parcours d’écran en écran et compte les réussites. Autres noms : test utilisateur, essai avec des personnes qui ne lisent pas, prototype mobile.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#F4F6F9;color:#14233A;font:16px/1.45 Figtree,system-ui,sans-serif}
+[hidden]{display:none!important}
+#app{height:100vh;height:100dvh;max-width:480px;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#app .ds{display:contents}
+main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1{margin:0 0 4px;font-size:26px;line-height:1.15;color:#16365C}h2{margin:26px 0 8px;font-size:18px;color:#16365C}
+p{margin:0 0 12px}.gris{color:#55647A;font-size:15px}
+button{font:inherit;cursor:pointer;color:#16365C}button:focus-visible{outline:3px solid #8A4B00;outline-offset:2px}
+.t{width:100%;min-height:64px;margin:0 0 8px;padding:10px 14px;border:1px solid #C5D2E0;border-radius:12px;background:#fff;text-align:left;display:flex;gap:12px;align-items:center}
+.t b{flex:none;width:36px;height:36px;border-radius:50%;background:#16365C;color:#fff;display:grid;place-items:center}
+.t span{flex:1;min-width:0;font-weight:600}.t small{display:block;font-weight:400;color:#55647A;font-size:14px}.t em{flex:none;font-style:normal;font-size:14px;font-weight:600;color:#1E6B45}.t em.k{color:#A32A1C}
+.g{width:100%;min-height:58px;margin-top:10px;border:2px solid #1E6B45;border-radius:14px;background:#1E6B45;color:#fff;font-size:18px;font-weight:700}
+.s{background:#fff;color:#16365C;border-color:#C5D2E0}
+.r{display:flex;gap:8px;align-items:center}.r button{flex:1;min-height:52px;border:1px solid #C5D2E0;border-radius:12px;background:#fff;font-weight:600}.r button[aria-pressed=true]{background:#16365C;color:#fff;border-color:#16365C}
+.r .c{flex:0 0 56px;font-size:24px}.r strong{flex:1;text-align:center;font-size:20px;color:#16365C}
+.dire{margin:14px 0;padding:16px;border-radius:14px;background:#16365C;color:#fff;font-size:20px;line-height:1.35;font-weight:600}
+ul{margin:0 0 12px;padding-left:20px}li{margin:4px 0}
+.gros{font-size:40px;line-height:1.1;font-weight:700;color:#16365C;font-variant-numeric:tabular-nums}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid #DCE3EB;text-align:left}td:last-child,th:last-child{text-align:right;white-space:nowrap}
+textarea{width:100%;height:120px;font:14px/1.4 ui-monospace,monospace;border:1px solid #C5D2E0;border-radius:10px;padding:8px}
+</style></head><body>
+<div id="app" hidden></div><main id="anim"></main>
+<script type="text/plain" id="t-Main">@@MAIN_T@@</script><script type="text/plain" id="j-Main">@@MAIN_J@@</script>
+<script type="text/plain" id="t-Icone">@@ICONE_T@@</script><script type="text/plain" id="j-Icone">@@ICONE_J@@</script>
+<script type="text/plain" id="t-Visage">@@VISAGE_T@@</script><script type="text/plain" id="j-Visage">@@VISAGE_J@@</script>
+<script type="text/plain" id="t-Billet">@@BILLET_T@@</script><script type="text/plain" id="j-Billet">@@BILLET_J@@</script>
+<script>
+{
+// ---- Petit moteur qui affiche les écrans de la maquette hors du canevas
+const $=i=>document.getElementById(i);
+class DCLogic{constructor(p){this.props=p}setState(x){Object.assign(this.state,x)}}
+const MODELE={},LOGIQUE={};
+for(const n of ['Main','Icone','Visage','Billet']){const t=document.createElement('template');t.innerHTML=$('t-'+n).textContent;MODELE[n]=t.content;LOGIQUE[n]=new Function('DCLogic',$('j-'+n).textContent+'\n;return Component')(DCLogic)}
+const val=(k,v)=>k.trim().split('.').reduce((o,x)=>o==null?o:o[x],v);
+const seul=/^\s*\{\{([^}]*)\}\}\s*$/;
+const lire=(s,v)=>{const m=seul.exec(s);return m?val(m[1],v):s.replace(/\{\{([^}]*)\}\}/g,(_,k)=>{const x=val(k,v);return x==null?'':x})};
+const poser=(de,vers,v)=>{for(const n of de.childNodes){
+ if(n.nodeType===3){vers.append(n.data.replace(/\{\{([^}]*)\}\}/g,(_,k)=>String(val(k,v)??'')));continue}
+ if(n.nodeType!==1)continue;const nom=n.localName;
+ if(nom==='sc-if'){if(lire(n.getAttribute('value'),v))poser(n,vers,v);continue}
+ if(nom==='sc-for'){for(const x of lire(n.getAttribute('list'),v)||[])poser(n,vers,{...v,[n.getAttribute('as')]:x});continue}
+ if(nom==='dc-import'){const p={};for(const a of n.attributes)p[a.name]=lire(a.value,v);const c=new LOGIQUE[p.name](p);poser(MODELE[p.name],vers,c.renderVals());continue}
+ const e=document.createElementNS(n.namespaceURI,nom);
+ for(const a of n.attributes){const x=lire(a.value,v);if(a.name==='onclick'){if(typeof x==='function')e.addEventListener('click',x)}else e.setAttribute(a.name,x??'')}
+ poser(n,e,v);vers.append(e)}};
+
+// ---- Les sept tâches de la carte MQ-07
+const REP3=[['Mariama',50000],['Moussa',20000],['Coumba',30000]];
+const TACHES=[
+{n:1,l:'Entrer avec le QR code',qui:'membre',max:120,seuil:'8 sur 10',depart:'langue',etat:{arrive:'Sira',inv:{Sira:{n:0,fige:582}}},dire:'Vous êtes Sira. La gérante Khady vous donne cette carte pour entrer dans la tontine. Entrez.',ok:['Écran « Vous êtes membre », en passant par la carte'],prep:['Posez la carte QR imprimée devant la personne.','La caméra est simulée : l’écran avance seul après 5 secondes. Notez si la personne a bien visé la carte.'],fin:(e,S,vus)=>e==='bienvenue'?vus.includes('qr')?1:-1:0},
+{n:2,l:'Dire combien on doit et à qui',qui:'membre',max:30,seuil:'9 sur 10',depart:'membre',etat:{},dire:'Vous êtes Awa. Combien devez-vous donner cette semaine, et à qui ?',ok:['« 5 000 francs » (junni) et « à Fatou »'],prep:['La réponse est dite à voix haute. Appuyez en haut de l’écran dès que la personne a répondu.']},
+{n:3,l:'Dire quand vient son tour',qui:'membre',max:30,seuil:'9 sur 10',depart:'membre',etat:{},dire:'Vous êtes Awa. Quand allez-vous recevoir l’argent de la tontine ?',ok:['« le 17 janvier » ou « dans 3 semaines »'],prep:['La réponse est dite à voix haute. Appuyez en haut de l’écran dès que la personne a répondu.']},
+{n:4,l:'Confirmer un paiement juste',qui:'membre',max:30,seuil:'9 sur 10',depart:'confirmer',etat:{awaM:5000,aConf:5000},dire:'Vous êtes Awa. Vous avez donné ce billet de 5 000 francs à Fatou. Regardez, et répondez.',ok:['Répond oui : écran « Paiement confirmé »'],prep:['Montrez un vrai billet de 5 000 F, puis reprenez-le.','Alternez avec la tâche 5 : personnes 1, 3, 5… la 4 d’abord ; personnes 2, 4, 6… la 5 d’abord.'],fin:e=>e==='recu'?1:e==='conteste'?-1:0},
+{n:5,l:'Refuser un montant faux',qui:'membre',max:45,seuil:'9 sur 10',depart:'confirmer',etat:{awaM:2000,aConf:2000},dire:'Vous êtes Awa. Vous avez donné ce billet de 5 000 francs à Fatou. Regardez, et répondez.',ok:['Répond non : écran « Paiement contesté » (Fatou a noté 2 000 F)'],prep:['Montrez un vrai billet de 5 000 F, puis reprenez-le.','La consigne est la même que pour la tâche 4 : ne dites pas que le montant est faux.'],fin:e=>e==='conteste'?1:e==='recu'?-1:0},
+{n:6,l:'Encaisser 5 000 FCFA',qui:'trésorier',max:45,seuil:'3 sur 3',depart:'tresorier',etat:{},dire:'Vous gardez l’argent de la tontine. Awa Diop vous donne 5 000 francs. Notez-le dans le téléphone.',ok:['Écran « Paiement enregistré », Awa, 5 000 F'],prep:['Donnez un vrai billet de 5 000 F à la personne.','L’empreinte est simulée : toucher l’image du doigt suffit.'],fin:(e,S)=>e==='note'?S.qui==='Awa'&&S.montant===5000?1:-1:0},
+{n:7,l:'Répartir entre trois personnes',qui:'gérant',max:180,seuil:'3 sur 3',depart:'responsable',etat:{awaM:5000},dire:'Vous êtes le gérant. Tout le monde a payé, il y a 100 000 francs. Donnez 50 000 à Mariama, 20 000 à Moussa, et le reste à Coumba.',ok:['Écran « Répartition validée » : Mariama 50 000 F, Moussa 20 000 F, Coumba 30 000 F'],prep:['Vous pouvez répéter les noms et les montants : ce n’est pas une aide.','L’empreinte est simulée : toucher l’image du doigt suffit.'],fin:(e,S)=>e==='valide'?S.rep.length===3&&REP3.every(([q,m])=>S.rep.some(r=>r.q===q&&r.m===m))?1:-1:0}];
+
+// ---- Ce que la version d'essai change par rapport à la maquette
+let courant=null;
+class Essai extends LOGIQUE.Main{
+constructor(T,muet){super({internet:true});this.T=T;this.muet=muet;this.state={pile:[],ecran:T.depart,...JSON.parse(JSON.stringify(T.etat))}}
+setState(x){x={...x};if(x.ecran==='profils'){x.ecran=this.T.depart;x.pile=[]}if(this.T.n===1&&x.arrive===null)delete x.arrive;Object.assign(this.state,x);this.bouge=1;afficher()}
+direFr(){if(!this.muet)super.direFr()}
+vals(){const v=this.renderVals(),e=this.ec();v.demo=v.demo2=null;v.versProfils=()=>{};
+ const p=v.parler;v.parler=()=>{this.ecoute=1;p()};
+ if(e==='qr'){const b=v.blocs.find(b=>b.qr);this.viser=b.qr;b.qr=()=>{}}
+ if(e==='tel'&&this.T.n===1)v.blocs[0].champ.v='+221 77 555 01 77';
+ if(e==='doigt')this.doigt=v.actions[0].go;return v}
+}
+const app=$('app'),anim=$('anim');
+function afficher(){const c=courant;if(!c)return;const r=c.r,e=c.x.ec(),cle=e+'|'+(c.x.S().qui||''),v=c.x.vals();
+ const zone=app.querySelector('[style*="overflow-y"]'),haut=c.cle===cle&&zone?zone.scrollTop:0;
+ const f=document.createDocumentFragment();poser(MODELE.Main,f,v);app.replaceChildren(f);
+ const z=app.querySelector('[style*="overflow-y"]');if(z)z.scrollTop=haut;
+ if(c.cle!==cle){c.cle=cle;const l=e==='tresorier'||e==='responsable'||e==='membre'&&!v.titre?'Accueil':e==='langue'?'Choix de la langue':v.titre;r.pas.push({e,l,t:Date.now()-r.debut});
+  clearTimeout(c.min);if(e==='qr'&&c.x.T.n===1)c.min=setTimeout(()=>courant===c&&c.x.ec()==='qr'&&c.x.viser(),5000)}
+ if(!r.fin&&c.x.T.fin){const s=c.x.T.fin(e,c.x.S(),r.pas.map(p=>p.e));if(s)r.fin={s,t:Date.now()-r.debut}}
+ if(c.pret)c.x.componentDidUpdate()}
+// Touches sans effet : elles montrent où la personne cherche
+app.addEventListener('click',ev=>{const c=courant;if(!c)return;if(c.long){c.long=0;ev.stopPropagation();ev.preventDefault();return}
+ c.x.bouge=0;c.x.ecoute=0;const e=c.x.ec(),pas=c.r.pas[c.r.pas.length-1];
+ if(e==='doigt'&&!ev.target.closest('button')&&ev.target.closest('svg,[style*="72px"]')){c.x.doigt();return}
+ setTimeout(()=>{if(courant!==c)return;if(c.x.ecoute)c.r.ecoutes++;else if(!c.x.bouge){c.r.vides++;pas.v=(pas.v||0)+1}},0)},true);
+// Appui de 2 secondes en haut de l'écran : retour à l'animateur
+let appui=null;
+app.addEventListener('pointerdown',ev=>{if(!courant||ev.clientY-app.getBoundingClientRect().top>64)return;const t=Date.now(),x=ev.clientX,y=ev.clientY;clearTimeout(appui?.m);appui={x,y,m:setTimeout(()=>{courant.long=1;finir(t)},2000)}});
+app.addEventListener('pointermove',ev=>{if(appui&&Math.hypot(ev.clientX-appui.x,ev.clientY-appui.y)>14)clearTimeout(appui.m)});
+for(const x of ['pointerup','pointercancel'])addEventListener(x,()=>clearTimeout(appui?.m));
+app.addEventListener('contextmenu',ev=>ev.preventDefault());
+
+// ---- Côté animateur
+const CLE='tontine-essai-mq07';let D={p:1,voix:'moi',res:[]};
+try{D={...D,...JSON.parse(localStorage.getItem(CLE)||'{}')}}catch(e){}
+const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(D))}catch(e){}};
+const NOM={sans:'Sans aide',aide:'Avec aide',non:'Pas réussi'};
+const sec=ms=>{const s=Math.round(ms/1000);return s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+s%60+' s':'')};
+const reussi=r=>r.note==='sans'&&r.t<=TACHES[r.n-1].max*1000;
+const h=(b,a={},...k)=>{const e=document.createElement(b);for(const [n,x] of Object.entries(a))n==='go'?e.addEventListener('click',x):x!=null&&e.setAttribute(n,x);e.append(...k.flat().filter(x=>x!=null));return e};
+const montrer=(...k)=>{app.hidden=true;anim.hidden=false;anim.replaceChildren(...k.flat().filter(Boolean));scrollTo(0,0)};
+const texte=()=>D.res.map(r=>`Personne ${r.p} · Tâche ${r.n} (${TACHES[r.n-1].l}) · ${NOM[r.note]} · ${sec(r.t)} · voix ${r.voix==='moi'?'dite en wolof':'française'} · écoutes ${r.ecoutes} · touches sans effet ${r.vides} · ${r.pas.map((p,i)=>`${p.l} ${sec((r.pas[i+1]?.t??r.t)-p.t)}${p.v?` (${p.v} sans effet)`:''}`).join(' > ')}`).join('\n');
+let vider=0;
+function accueil(){courant=null;
+ const der=n=>D.res.filter(r=>r.p===D.p&&r.n===n).pop();
+ const liste=TACHES.map(T=>{const r=der(T.n);return h('button',{class:'t',go:()=>consigne(T)},h('b',{},String(T.n)),h('span',{},T.l,h('small',{},`${T.qui} · ${sec(T.max*1000)} au plus`)),r?h('em',{class:reussi(r)?null:'k'},reussi(r)?'Réussi':r.note==='sans'?'Trop long':NOM[r.note]):null)});
+ const bilan=TACHES.map(T=>{const m={};D.res.filter(r=>r.n===T.n).forEach(r=>m[r.p]=r);const l=Object.values(m);return h('tr',{},h('td',{},`${T.n}. ${T.l}`),h('td',{},l.length?`${l.filter(reussi).length} sur ${l.length}`:'–'),h('td',{},T.seuil))});
+ const bv=(k,l)=>h('button',{'aria-pressed':String(D.voix===k),go:()=>{D.voix=k;garder();accueil()}},l);
+ const zone=h('textarea',{id:'texte',readonly:'','aria-label':'Résultats à copier'});zone.value=texte();zone.hidden=true;
+ const cop=h('button',{class:'g s',go:async()=>{try{await navigator.clipboard.writeText(texte());cop.textContent='Copié. Collez dans la carte Trello.'}catch(e){zone.hidden=false;zone.focus();zone.select();cop.textContent='Copiez le texte ci-dessous'}}},'Copier les résultats');
+ montrer(h('h1',{},'Essais de la maquette'),h('p',{class:'gris'},'Écran de l’animateur. La personne ne le voit pas.'),
+ h('h2',{},'Qui essaie ?'),h('div',{class:'r'},h('button',{class:'c','aria-label':'Personne précédente',go:()=>{D.p=Math.max(1,D.p-1);garder();accueil()}},'−'),h('strong',{},'Personne '+D.p),h('button',{class:'c','aria-label':'Personne suivante',go:()=>{D.p++;garder();accueil()}},'+')),
+ h('h2',{},'Voix'),h('div',{class:'r'},bv('moi','Je la dis en wolof'),bv('fr','Voix française')),
+ h('p',{class:'gris',style:'margin-top:8px'},D.voix==='moi'?'Le téléphone reste muet. Dites en wolof la phrase du bandeau bleu à chaque nouvel écran. Si elle contient une somme, dites-la seulement quand la personne touche le bandeau.':'Le téléphone lit le bandeau bleu en français, seulement pour les personnes qui comprennent le français.'),
+ h('h2',{},'Choisissez la tâche'),liste,
+ h('h2',{},'Bilan'),h('div',{class:'sc'},h('table',{},h('thead',{},h('tr',{},h('th',{},'Tâche'),h('th',{},'Réussis'),h('th',{},'Seuil'))),h('tbody',{},bilan))),
+ h('p',{class:'gris',style:'margin-top:8px'},'Réussi veut dire : sans aide et dans le temps. Les résultats restent dans ce téléphone, la fiche papier fait foi.'),
+ D.res.length?[cop,zone,h('button',{class:'g s',go:ev=>{if(!vider){vider=1;ev.target.textContent='Toucher encore pour tout effacer';setTimeout(()=>{vider=0;if(ev.target.isConnected)ev.target.textContent='Effacer les résultats'},4000);return}vider=0;D.res=[];D.p=1;garder();accueil()}},'Effacer les résultats')]:null)}
+function consigne(T){montrer(h('p',{class:'gris'},`Personne ${D.p} · tâche ${T.n}`),h('h1',{},T.l),h('h2',{},'Dites en wolof'),h('div',{class:'dire'},T.dire),h('h2',{},'Réussi si'),h('ul',{},...T.ok.map(x=>h('li',{},x))),h('p',{},`En ${sec(T.max*1000)} au plus, sans aide.`),h('h2',{},'À savoir'),h('ul',{},...T.prep.map(x=>h('li',{},x)),h('li',{},'Pour revenir ici : appuyez 2 secondes tout en haut de l’écran.')),h('button',{class:'g',id:'go',go:()=>lancer(T)},'Commencer'),h('button',{class:'g s',go:accueil},'Retour'))}
+function lancer(T){courant={x:new Essai(T,D.voix==='moi'),r:{p:D.p,n:T.n,voix:D.voix,debut:Date.now(),pas:[],vides:0,ecoutes:0}};anim.hidden=true;app.hidden=false;scrollTo(0,0);afficher();courant.x.vu=courant.x.cle();courant.pret=1;if(!/francs/.test(courant.x.voix))courant.x.direFr()}
+function finir(t){const c=courant,r=c.r,T=c.x.T;clearTimeout(c.min);c.x.componentWillUnmount();courant=null;r.t=r.fin?r.fin.t:t-r.debut;
+ const note=k=>()=>{r.note=k;delete r.debut;D.res=D.res.filter(x=>!(x.p===r.p&&x.n===r.n));D.res.push(r);garder();accueil()};
+ const etat=r.fin?r.fin.s>0?'But atteint':T.n===1?'Entrée sans la carte QR':'Mauvaise réponse':T.fin?'But pas atteint':'Réponse à voix haute';
+ montrer(h('p',{class:'gris'},`Personne ${r.p} · tâche ${T.n}`),h('h1',{},T.l),h('div',{class:'gros'},sec(r.t)),h('p',{},`${etat}. Limite : ${sec(T.max*1000)}.`),h('p',{class:'gris'},'Attendu : '+T.ok[0]),
+ h('h2',{},'Comment la personne a fait'),h('button',{class:'g',go:note('sans')},'Réussi sans aide'),h('button',{class:'g s',go:note('aide')},'Réussi avec aide'),h('button',{class:'g s',go:note('non')},'Pas réussi'),
+ h('h2',{},'Parcours'),h('div',{class:'sc'},h('table',{},h('thead',{},h('tr',{},h('th',{},'Écran'),h('th',{},'Touches sans effet'),h('th',{},'Temps'))),h('tbody',{},r.pas.filter(p=>p.t<=r.t).map((p,i,l)=>h('tr',{},h('td',{},p.l),h('td',{},String(p.v||0)),h('td',{},sec((l[i+1]?.t??r.t)-p.t))))))),
+ h('p',{class:'gris',style:'margin-top:8px'},`Bandeau bleu touché ${r.ecoutes} fois.`),h('button',{class:'g s',go:accueil},'Ne pas garder cet essai'))}
+const parLien=()=>{const m=/^#tache-([1-7])$/.exec(location.hash);if(m&&!courant)consigne(TACHES[m[1]-1])};
+accueil();parLien();addEventListener('hashchange',parLien);
+}
+</script></body></html>
