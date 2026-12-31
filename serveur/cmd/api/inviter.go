@@ -63,6 +63,7 @@ func montrer(ctx context.Context, s *entree.Service, titre string, membre uuid.U
 }
 
 // demo crée une tontine d'essai, avec une responsable et une membre à faire entrer.
+// Khady y cotise aussi, et elle est simple membre d'une deuxième tontine.
 func demo(ctx context.Context, cfg config.Config, journal *slog.Logger) error {
 	if cfg.SMSMode != "simule" {
 		return errors.New("la démonstration demande SMS_MODE=simule : ses numéros sont inventés")
@@ -100,8 +101,11 @@ func demo(ctx context.Context, cfg config.Config, journal *slog.Logger) error {
 			VALUES ($1, $2, 'Khady', '+221775550107') RETURNING id`, tontine, compte).Scan(&khady); err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, `INSERT INTO members (tontine_id, first_name, phone, photo_id)
-			VALUES ($1, 'Sira', '+221775550177', $2) RETURNING id`, tontine, photo).Scan(&sira)
+		if err := tx.QueryRow(ctx, `INSERT INTO members (tontine_id, first_name, phone, photo_id)
+			VALUES ($1, 'Sira', '+221775550177', $2) RETURNING id`, tontine, photo).Scan(&sira); err != nil {
+			return err
+		}
+		return argentDEssai(ctx, tx, compte, tontine, khady)
 	})
 	if err != nil {
 		return err
@@ -111,6 +115,57 @@ func demo(ctx context.Context, cfg config.Config, journal *slog.Logger) error {
 		return err
 	}
 	return montrer(ctx, s, "Sira, membre", sira)
+}
+
+// argentDEssai donne à Khady une trésorière, deux cotisations dont une payée, un
+// tour à venir, et une place de simple membre chez les Couturières de Thiès.
+func argentDEssai(ctx context.Context, tx pgx.Tx, khady, tontine, membre uuid.UUID) error {
+	_, err := tx.Exec(ctx, `
+		WITH fatou AS (
+			INSERT INTO users (phone) VALUES ('+221775550118')
+			ON CONFLICT (phone) DO UPDATE SET updated_at = now() RETURNING id
+		), role AS (
+			INSERT INTO user_roles (user_id, role_code, tontine_id) SELECT id, 'treasurer', @tontine::uuid FROM fatou
+		), fiche AS (
+			INSERT INTO members (tontine_id, user_id, first_name, phone) SELECT @tontine, id, 'Fatou', '+221775550118' FROM fatou
+		), categorie AS (
+			INSERT INTO categories (tontine_id, kind, name) VALUES (@tontine, 'turns', 'Semaine') RETURNING id
+		), inscrite AS (
+			INSERT INTO category_members (tontine_id, category_id, member_id)
+			SELECT @tontine, id, @membre::uuid FROM categorie RETURNING id, category_id
+		), tour AS (
+			INSERT INTO turns (category_id, number, due_on)
+			SELECT id, n, current_date + 7 * (n - 1) - 4 FROM categorie, generate_series(1, 3) n RETURNING id, category_id, number, due_on
+		), due AS (
+			INSERT INTO contributions (category_id, category_member_id, turn_id, amount_due, due_on)
+			SELECT t.category_id, i.id, t.id, 5000, t.due_on FROM tour t, inscrite i WHERE t.number < 3 RETURNING id, category_member_id, due_on
+		), paiement AS (
+			INSERT INTO payments (idempotency_key, category_id, category_member_id, amount, method, status, collected_by, collected_at)
+			SELECT gen_random_uuid(), i.category_id, i.id, 5000, 'cash', 'validated', f.id, now() - interval '4 days'
+			FROM inscrite i, fatou f RETURNING id, category_member_id
+		), part AS (
+			INSERT INTO distributions (category_id, turn_id, category_member_id, amount, status, created_by, validated_by, validated_at)
+			SELECT t.category_id, t.id, i.id, 50000, 'validated', @khady::uuid, @khady, now() FROM tour t, inscrite i WHERE t.number = 3
+		)
+		INSERT INTO payment_allocations (category_member_id, payment_id, contribution_id, amount)
+		SELECT p.category_member_id, p.id, d.id, 5000 FROM paiement p, due d WHERE d.due_on < current_date`,
+		pgx.NamedArgs{"tontine": tontine, "membre": membre, "khady": khady})
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		WITH ndeye AS (
+			INSERT INTO users (phone) VALUES ('+221775550199')
+			ON CONFLICT (phone) DO UPDATE SET updated_at = now() RETURNING id
+		), thies AS (
+			INSERT INTO tontines (created_by, name, status) SELECT id, 'Couturières de Thiès', 'active' FROM ndeye RETURNING id
+		), role AS (
+			INSERT INTO user_roles (user_id, role_code, tontine_id) SELECT ndeye.id, 'manager', thies.id FROM ndeye, thies
+		)
+		INSERT INTO members (tontine_id, user_id, first_name)
+		SELECT thies.id, ndeye.id, 'Ndèye' FROM ndeye, thies UNION ALL SELECT id, @khady::uuid, 'Khady' FROM thies`,
+		pgx.NamedArgs{"khady": khady})
+	return err
 }
 
 // portraitDEssai dessine une silhouette : aucune vraie personne dans la démonstration.

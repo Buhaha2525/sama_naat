@@ -8,3 +8,32 @@ DateTime heureDeDakar(DateTime instant) => instant.toUtc();
 /// Jour du calendrier à Dakar, au format AAAA-MM-JJ attendu par le serveur.
 String jourDeDakar(DateTime instant) =>
     heureDeDakar(instant).toIso8601String().substring(0, 10);
+
+const _jours = [
+  'lundi',
+  'mardi',
+  'mercredi',
+  'jeudi',
+  'vendredi',
+  'samedi',
+  'dimanche',
+];
+const _mois = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+
+/// « dimanche 3 janvier ». [jour] est déjà un jour de Dakar.
+String jourEnFrancais(DateTime jour) =>
+    '${_jours[jour.weekday - 1]} ${jour.day == 1 ? '1er' : jour.day} '
+    '${_mois[jour.month - 1]}';

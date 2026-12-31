@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../tontines/ma_tontine.dart';
+
 /// Adresse du serveur, fixée à la compilation :
 /// `--dart-define=API_URL=https://...`. Par défaut, le Mac vu depuis
 /// l'émulateur Android.
@@ -70,38 +72,6 @@ class Fiche {
   final bool aUnPrenomDit;
 }
 
-/// Tontine où la personne est responsable ou gestionnaire.
-class TontineGeree {
-  const TontineGeree({
-    required this.id,
-    required this.nom,
-    required this.peutBloquer,
-  });
-
-  factory TontineGeree.fromJson(Map<String, Object?> json) => TontineGeree(
-    id: json['id']! as String,
-    nom: json['nom'] as String? ?? '',
-    peutBloquer: json['peut_bloquer'] == true,
-  );
-
-  static List<TontineGeree> liste(Object? json) => [
-    for (final t in json! as List<Object?>)
-      TontineGeree.fromJson(t! as Map<String, Object?>),
-  ];
-
-  final String id;
-  final String nom;
-
-  /// Un gestionnaire invite, mais seul le responsable bloque.
-  final bool peutBloquer;
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'nom': nom,
-    'peut_bloquer': peutBloquer,
-  };
-}
-
 /// Un membre, vu par le gérant.
 class Membre {
   const Membre({
@@ -111,6 +81,7 @@ class Membre {
     this.aUnePhoto = false,
     this.entre = false,
     this.moi = false,
+    this.role = Role.membre,
   });
 
   factory Membre.fromJson(Map<String, Object?> json) => Membre(
@@ -120,6 +91,9 @@ class Membre {
     aUnePhoto: json['photo'] == true,
     entre: json['entre'] == true,
     moi: json['moi'] == true,
+    role: Role.principal([
+      ...(json['roles'] as List<Object?>? ?? const []).whereType<String>(),
+    ]),
   );
 
   final String id;
@@ -130,6 +104,7 @@ class Membre {
   /// L'application est ouverte sur un téléphone de ce membre.
   final bool entre;
   final bool moi;
+  final Role role;
 
   Membre bloque() => Membre(
     id: id,
@@ -137,6 +112,7 @@ class Membre {
     numeroFin: numeroFin,
     aUnePhoto: aUnePhoto,
     moi: moi,
+    role: role,
   );
 }
 
@@ -203,24 +179,22 @@ class Api {
           }, porteur: entree))['session']!
           as String;
 
-  /// Échoue avec 401 si le téléphone a été bloqué.
-  Future<List<TontineGeree>> tontinesGerees(String session) async {
-    final json = await _get('/v1/moi', porteur: session);
-    return [
-      for (final t in json['tontines'] as List<Object?>? ?? const [])
-        if (t
-            case {
-              'tontine': final String id,
-              'roles': final List<Object?> roles,
-            }
-            when roles.any(const {'manager', 'delegate', 'admin'}.contains))
-          TontineGeree(
-            id: id,
-            nom: t['nom'] as String? ?? '',
-            peutBloquer: roles.any(const {'manager', 'admin'}.contains),
-          ),
-    ];
-  }
+  /// Tontines de la personne, avec ses rôles. Échoue avec 401 si le téléphone a
+  /// été bloqué.
+  Future<List<MaTontine>> mesTontines(String session) async =>
+      MaTontine.liste((await _get('/v1/moi', porteur: session))['tontines']);
+
+  /// Ce que la personne donne et reçoit, par catégorie.
+  Future<List<Map<String, Object?>>> participation(
+    String session,
+    String tontine,
+  ) async =>
+      ((await _get(
+                '/v1/tontines/$tontine/participation',
+                porteur: session,
+              ))['categories']!
+              as List<Object?>)
+          .cast<Map<String, Object?>>();
 
   Future<List<Membre>> membres(String session, String tontine) async => [
     for (final m

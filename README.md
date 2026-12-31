@@ -45,14 +45,16 @@ docker compose logs -f api            # le code du SMS s'affiche ici
 
 Khady entrée, l'écran d'accueil lui montre « Les membres » : elle affiche le QR code de Sira, ou bloque son téléphone perdu. La personne qui essaie a besoin de deux téléphones, un pour chacune.
 
+Khady est aussi simple membre des « Couturières de Thiès » : en touchant sa photo, elle passe d'une tontine à l'autre et voit son rôle changer.
+
 `api inviter IDENTIFIANT_DU_MEMBRE` refait un QR code, par exemple pour le premier responsable d'une tontine.
 
 | Adresse | Qui | Rôle |
 |---|---|---|
-| `GET /v1/tontines/{id}/membres`, `/v1/membres/{id}/photo` | Responsable, gestionnaire | Liste des membres, avec ceux qui ont déjà l'application |
+| `GET /v1/tontines/{id}/membres`, `/v1/membres/{id}/photo` | Responsable, gestionnaire, trésorier, administrateur ; chacun pour sa propre photo | Liste des membres, avec ceux qui ont déjà l'application |
 | `GET /v1/membres/{id}/invitation` | Responsable, gestionnaire | `attente`, `scannee`, `entree` ou `perimee` |
 | `POST /v1/membres/{id}/invitation` | Responsable, gestionnaire | Crée le QR code et annule le précédent |
-| `POST /v1/membres/{id}/blocage` | Responsable | Téléphone perdu : ferme les téléphones du membre |
+| `POST /v1/membres/{id}/blocage` | Responsable, administrateur | Téléphone perdu : ferme les téléphones du membre |
 | `POST /v1/entree` | Tous | Échange le QR code, ou les 6 chiffres, contre une entrée |
 | `POST /v1/entree/sms`, `/v1/entree/code` | Entrée en cours | Envoie puis vérifie le code SMS |
 | `GET /v1/entree/photo`, `/v1/entree/prenom` | Après le code SMS | Photo et prénom enregistré de la fiche |
@@ -75,6 +77,24 @@ Règles :
 - **Lecture automatique du SMS sur Android** : `SMS_SIGNATURE_ANDROID` dépend de la clé qui signe l'application. En mode debug, l'application l'écrit dans son journal à l'écran du code SMS.
 - **Voix** : les phrases à enregistrer sont dans `mobile/assets/voix/A_ENREGISTRER.txt`. Un fichier déposé dans `wo/` ou `fr/` est joué sans changer le code. En attendant, la voix française du téléphone lit le texte, même en wolof.
 - **Photos** : le serveur les lit dans `DOSSIER_MEDIAS`. L'envoi d'une photo viendra avec l'ajout des membres. Ce dossier n'est **pas encore** dans les sauvegardes.
+
+## Rôles (US-03)
+
+Un rôle vaut pour une seule tontine : on peut être gérant ici et simple membre là. La liste des droits est à un seul endroit, `serveur/internal/droits`. Le serveur la vérifie à chaque demande ; le téléphone reçoit les droits de la personne et ne montre que les boutons permis.
+
+| Action | Gérant | Gestionnaire | Trésorier | Membre | Administrateur |
+|---|---|---|---|---|---|
+| Voir les membres | oui | oui | oui | | oui |
+| Ajouter, inviter un membre | oui | oui | | | |
+| Bloquer un téléphone perdu | oui | | | | oui |
+| Répartir l'argent | oui | | | | |
+| Encaisser, remettre l'argent | | | oui | | |
+
+- **Ma participation** : ouverte à toute personne membre de la tontine, gérant compris.
+- **Gérant et trésorier** : une personne qui fait les deux reçoit les deux rôles. L'application montre alors le bandeau du gérant.
+- `GET /v1/moi` : tontines de la personne, avec `roles` et `droits` dans chacune.
+- `GET /v1/tontines/{id}/participation` : sa cotisation, son tour et ses paiements, jamais ceux d'un autre.
+- `POST /v1/tontines/{id}/membres`, `/paiements`, `/repartitions`, `/remises` : le droit est déjà vérifié (403 `interdit`), mais l'action répond 501 `pas_encore_disponible` jusqu'à sa carte (US-05, US-09, US-13, US-14).
 
 ## Tests du serveur
 

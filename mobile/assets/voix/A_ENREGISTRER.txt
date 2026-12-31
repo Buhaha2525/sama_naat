@@ -119,3 +119,30 @@ E29
 E30
   français : Vous ne pouvez pas faire cela. Parlez avec le responsable.
   wolof    : (à écrire)
+E31
+  français : Ici, vous êtes gérant de {tontine}.
+  wolof    : (à écrire)
+E32
+  français : Ici, vous êtes gestionnaire de {tontine}. Vous aidez le gérant.
+  wolof    : (à écrire)
+E33
+  français : Ici, vous êtes trésorier de {tontine}.
+  wolof    : (à écrire)
+E34
+  français : Ici, vous êtes simple membre de {tontine}.
+  wolof    : (à écrire)
+E35
+  français : Choisissez une tontine. La clé veut dire gérant. La personne veut dire simple membre.
+  wolof    : (à écrire)
+E36
+  français : Voici votre cotisation, votre tour et vos paiements.
+  wolof    : (à écrire)
+E37
+  français : Vous ne cotisez pas encore dans cette tontine.
+  wolof    : (à écrire)
+E38
+  français : Voici les membres de la tontine.
+  wolof    : (à écrire)
+E39
+  français : Voici {prenom}.
+  wolof    : (à écrire)
