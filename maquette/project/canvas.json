@@ -401,9 +401,73 @@
    "title": "Message à la trésorière",
    "page": "ecrans"
   },
-  "Ecran-tontines.dc.html": {
+  "Ecran-argentRecu.dc.html": {
    "x": 0,
    "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Avez-vous reçu l’argent ?",
+   "page": "ecrans"
+  },
+  "Ecran-recuOui.dc.html": {
+   "x": 470,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Réponse Oui",
+   "page": "ecrans"
+  },
+  "Ecran-recuNon.dc.html": {
+   "x": 940,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Réponse Non",
+   "page": "ecrans"
+  },
+  "Ecran-nonRecu.dc.html": {
+   "x": 1410,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Alerte chez la gérante",
+   "page": "ecrans"
+  },
+  "Ecran-remis.dc.html": {
+   "x": 1880,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Sans smartphone : remise",
+   "page": "ecrans"
+  },
+  "Ecran-carte.dc.html": {
+   "x": 2350,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Sans smartphone : sa carte",
+   "page": "ecrans"
+  },
+  "Ecran-place.dc.html": {
+   "x": 2820,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Sans smartphone : sa réponse",
+   "page": "ecrans"
+  },
+  "Ecran-placeOK.dc.html": {
+   "x": 3290,
+   "y": 7520,
+   "w": 390,
+   "h": 844,
+   "title": "Sans smartphone : réponse notée",
+   "page": "ecrans"
+  },
+  "Ecran-tontines.dc.html": {
+   "x": 0,
+   "y": 8764,
    "w": 390,
    "h": 844,
    "title": "Choisir sa tontine et son rôle",
@@ -411,7 +475,7 @@
   },
   "Ecran-autre.dc.html": {
    "x": 470,
-   "y": 7520,
+   "y": 8764,
    "w": 390,
    "h": 844,
    "title": "Simple membre ailleurs",
@@ -419,7 +483,7 @@
   },
   "Ecran-epargne.dc.html": {
    "x": 940,
-   "y": 7520,
+   "y": 8764,
    "w": 390,
    "h": 844,
    "title": "Épargne (membre)",
@@ -427,7 +491,7 @@
   },
   "Ecran-epargneG.dc.html": {
    "x": 1410,
-   "y": 7520,
+   "y": 8764,
    "w": 390,
    "h": 844,
    "title": "Épargne (gérante)",
@@ -435,7 +499,7 @@
   },
   "Ecran-partageFin.dc.html": {
    "x": 1880,
-   "y": 7520,
+   "y": 8764,
    "w": 390,
    "h": 844,
    "title": "Jour du partage",
@@ -443,7 +507,7 @@
   },
   "Ecran-regles.dc.html": {
    "x": 2350,
-   "y": 7520,
+   "y": 8764,
    "w": 390,
    "h": 844,
    "title": "Règles et historique",
@@ -451,7 +515,7 @@
   },
   "Ecran-c0.dc.html": {
    "x": 0,
-   "y": 8764,
+   "y": 10008,
    "w": 390,
    "h": 844,
    "title": "Type de tontine",
@@ -459,7 +523,7 @@
   },
   "Ecran-c1.dc.html": {
    "x": 470,
-   "y": 8764,
+   "y": 10008,
    "w": 390,
    "h": 844,
    "title": "Nom et image",
@@ -467,7 +531,7 @@
   },
   "Ecran-c2.dc.html": {
    "x": 940,
-   "y": 8764,
+   "y": 10008,
    "w": 390,
    "h": 844,
    "title": "Cotisation",
@@ -475,7 +539,7 @@
   },
   "Ecran-cd.dc.html": {
    "x": 1410,
-   "y": 8764,
+   "y": 10008,
    "w": 390,
    "h": 844,
    "title": "Durée de l’épargne",
@@ -483,7 +547,7 @@
   },
   "Ecran-c3.dc.html": {
    "x": 1880,
-   "y": 8764,
+   "y": 10008,
    "w": 390,
    "h": 844,
    "title": "Membres",
@@ -491,7 +555,7 @@
   },
   "Ecran-c4.dc.html": {
    "x": 2350,
-   "y": 8764,
+   "y": 10008,
    "w": 390,
    "h": 844,
    "title": "Résumé",
@@ -643,6 +707,14 @@
   "Ecran-litOK.dc.html",
   "Ecran-avisM.dc.html",
   "Ecran-avisT.dc.html",
+  "Ecran-argentRecu.dc.html",
+  "Ecran-recuOui.dc.html",
+  "Ecran-recuNon.dc.html",
+  "Ecran-nonRecu.dc.html",
+  "Ecran-remis.dc.html",
+  "Ecran-carte.dc.html",
+  "Ecran-place.dc.html",
+  "Ecran-placeOK.dc.html",
   "Ecran-tontines.dc.html",
   "Ecran-autre.dc.html",
   "Ecran-epargne.dc.html",
@@ -729,7 +801,7 @@
   "t5": {
    "x": 0,
    "y": 7280,
-   "text": "Un rôle par tontine, et l’épargne partagée",
+   "text": "Confirmer l’argent reçu",
    "kind": "title1",
    "maxW": 1840,
    "page": "ecrans"
@@ -737,6 +809,14 @@
   "t6": {
    "x": 0,
    "y": 8524,
+   "text": "Un rôle par tontine, et l’épargne partagée",
+   "kind": "title1",
+   "maxW": 1840,
+   "page": "ecrans"
+  },
+  "t7": {
+   "x": 0,
+   "y": 9768,
    "text": "Créer une tontine",
    "kind": "title1",
    "maxW": 1840,
