@@ -55,7 +55,7 @@ w('Visage.dc.html','Visage','''<svg role="img" aria-label="{{q}}" viewBox="0 0 1
 <ellipse cx="28.500" cy="48" rx="4" ry="6" fill="{{peau}}"></ellipse><ellipse cx="71.500" cy="48" rx="4" ry="6" fill="{{peau}}"></ellipse>
 <path d="{{coiffe}}" fill="{{tete}}"></path>
 <path d="{{pli}}" fill="none" stroke="{{fond}}" stroke-width="2.500" stroke-linecap="round"></path>
-</svg>''','''const N='Awa,Mariama,Moussa,Coumba,Ibrahima,Aminata,Ousmane,Rokhaya,Sokhna,Cheikh,Bineta,Modou,Astou,Ndeye,Pape,Adama,Dieynaba,Seynabou,Lamine,Yacine,Fatou,Khady'.split(',');
+</svg>''','''const N='Awa,Mariama,Moussa,Coumba,Ibrahima,Aminata,Ousmane,Rokhaya,Sokhna,Cheikh,Bineta,Modou,Astou,Ndeye,Pape,Adama,Dieynaba,Seynabou,Lamine,Yacine,Fatou,Khady,Sira,Marième'.split(',');
 const H='Moussa,Ibrahima,Ousmane,Cheikh,Modou,Pape,Adama,Lamine'.split(',');
 const F=['#D5DDE6','#DCE3DE','#E2DDD8','#D8DBE6','#DFE3E6'], T=['#6E3B4C','#16365C','#2F5D62','#8A5A3C','#4A4668','#1E6B45'], P=[['#8A5232','#6E3E24'],['#6B3D26','#522C1A'],['#A3673F','#83502F'],['#54301F','#3F2215']];
 const K={Fatou:['#DCE3DE','#1E6B45','#1E6B45'],Khady:['#E2DDD8','#4A4668','#4A4668'],Awa:['#D5DDE6','#6E3B4C','#6E3B4C']};
@@ -96,6 +96,7 @@ rows=[("Entrer dans l’application",[("langue","Bienvenue et langue"),("tel","C
 ("Gérante de la tontine",[("responsable","Accueil gérante"),("maPart","Ma participation"),("suiviG","Qui a payé ? (gérante)"),("membres","Membres"),("fiche","Fiche membre"),("ajout","Nouveau membre"),("tours","Tours"),("partage","Répartition"),("part","Montant à attribuer"),("relire","Vérifier la répartition"),("valide","Répartition validée"),("rapports","Rapports")]),
 ("Régler un paiement contesté",[("responsableL","Alerte sur l’accueil"),("litige","Écouter et décider"),("litMotif","Garder, avec un motif"),("litMotifA","Annuler, avec un motif"),("litOK","Décision enregistrée"),("avisM","Message au membre"),("avisT","Message à la trésorière")]),
 ("Confirmer l’argent reçu",[("argentRecu","Avez-vous reçu l’argent ?"),("recuOui","Réponse Oui"),("recuNon","Réponse Non"),("nonRecu","Alerte chez la gérante"),("remis","Sans smartphone : remise"),("carte","Sans smartphone : sa carte"),("place","Sans smartphone : sa réponse"),("placeOK","Sans smartphone : réponse notée")]),
+("Inviter un nouveau membre",[("ficheI","Fiche : bouton Inviter"),("invite","QR code à montrer"),("inviteCode","Code à dicter"),("inviteX","Code expiré"),("code6","Nouveau membre : taper le code"),("identiteS","Nouveau membre : est-ce vous ?"),("bienvenue","Nouveau membre : bienvenue"),("codeKO","Nouveau membre : code expiré")]),
 ("Un rôle par tontine, et l’épargne partagée",[("tontines","Choisir sa tontine et son rôle"),("autre","Simple membre ailleurs"),("epargne","Épargne (membre)"),("epargneG","Épargne (gérante)"),("partageFin","Jour du partage"),("regles","Règles et historique")]),
 ("Créer une tontine",[("c0","Type de tontine"),("c1","Nom et image"),("c2","Cotisation"),("cd","Durée de l’épargne"),("c3","Membres"),("c4","Résumé")])]
 boards={"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"Maquette cliquable","is_interactive":True,"page":"ecrans"}}
@@ -106,7 +107,7 @@ for r,(t,scr) in enumerate(rows):
     notes[f"t{r}"]={"x":0,"y":y-240,"text":t,"kind":"title1","maxW":1840,"page":"ecrans"}
     for i,(e,ti) in enumerate(scr):
         f=f"Ecran-{e}.dc.html"
-        w(f,ti,f'<div style="width: 390px; height: 844px; overflow: hidden"><dc-import name="Main" ecran="{'suivi' if e=='suiviG' else 'epargne' if e=='epargneG' else 'responsable' if e=='responsableL' else 'litMotif' if e=='litMotifA' else e}" scene="{e}" hint-size="390px,844px"></dc-import></div>',"class Component extends DCLogic { renderVals() { return {}; } }",{"$preview":{"width":390,"height":844}})
+        w(f,ti,f'<div style="width: 390px; height: 844px; overflow: hidden"><dc-import name="Main" ecran="{'fiche' if e=='ficheI' else 'invite' if e=='inviteX' else 'identite' if e=='identiteS' else 'suivi' if e=='suiviG' else 'epargne' if e=='epargneG' else 'responsable' if e=='responsableL' else 'litMotif' if e=='litMotifA' else e}" scene="{e}" hint-size="390px,844px"></dc-import></div>',"class Component extends DCLogic { renderVals() { return {}; } }",{"$preview":{"width":390,"height":844}})
         boards[f]={"x":i*470,"y":y,"w":390,"h":844,"title":ti,"page":"ecrans"}; order.append(f)
     y+=844+400
 for i,(n,a,b) in enumerate([("Icone",48,48),("Visage",100,100),("Billet",120,64)]):
