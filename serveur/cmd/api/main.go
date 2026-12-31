@@ -3,6 +3,8 @@
 //	api servir    répond aux téléphones (par défaut)
 //	api migrer    met la base à jour, puis s'arrête
 //	api sante     vérifie le serveur local, pour Docker
+//	api inviter   affiche le QR code d'entrée d'un membre
+//	api demo      crée une tontine d'essai et ses QR codes
 package main
 
 import (
@@ -20,6 +22,8 @@ import (
 	"github.com/Buhaha2525/sama_naat/serveur/internal/api"
 	"github.com/Buhaha2525/sama_naat/serveur/internal/base"
 	"github.com/Buhaha2525/sama_naat/serveur/internal/config"
+	"github.com/Buhaha2525/sama_naat/serveur/internal/entree"
+	"github.com/Buhaha2525/sama_naat/serveur/internal/sms"
 )
 
 // version est remplacée à la compilation.
@@ -52,12 +56,20 @@ func executer(ctx context.Context, commande string, journal *slog.Logger) error 
 		return migrer(ctx, cfg, journal)
 	case "sante":
 		return sante(ctx, cfg)
+	case "inviter":
+		return inviter(ctx, cfg, os.Args[2:])
+	case "demo":
+		return demo(ctx, cfg, journal)
 	default:
-		return fmt.Errorf("commande inconnue : %s (servir, migrer ou sante)", commande)
+		return fmt.Errorf("commande inconnue : %s (servir, migrer, sante, inviter ou demo)", commande)
 	}
 }
 
 func servir(ctx context.Context, cfg config.Config, journal *slog.Logger) error {
+	envoyeur, err := sms.Choisir(cfg.SMSMode, journal)
+	if err != nil {
+		return err
+	}
 	pool, err := base.Ouvrir(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -66,7 +78,7 @@ func servir(ctx context.Context, cfg config.Config, journal *slog.Logger) error 
 
 	srv := &http.Server{
 		Addr:              cfg.Adresse,
-		Handler:           api.Nouvelle(pool, version, journal),
+		Handler:           api.Nouvelle(pool, entree.Nouveau(pool, envoyeur, cfg.SMSSignatureAndroid), cfg.DossierMedias, version, journal),
 		ReadHeaderTimeout: 5 * time.Second,
 		// Larges : un téléphone sur un réseau lent doit pouvoir finir.
 		ReadTimeout:  60 * time.Second,

@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 abstract interface class Coffre {
   Future<String?> lire(String nom);
   Future<void> ecrire(String nom, String valeur);
+  Future<void> effacer(String nom);
 }
 
 class CoffreDuTelephone implements Coffre {
@@ -27,6 +28,9 @@ class CoffreDuTelephone implements Coffre {
   @override
   Future<void> ecrire(String nom, String valeur) =>
       _stockage.write(key: nom, value: valeur);
+
+  @override
+  Future<void> effacer(String nom) => _stockage.delete(key: nom);
 }
 
 const _nomCle = 'cle_base_locale_v1';

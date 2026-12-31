@@ -19,7 +19,7 @@ func (b fausseBase) Ping(context.Context) error { return b.err }
 func appeler(t *testing.T, base Base, methode, chemin string) (*http.Response, map[string]any) {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	Nouvelle(base, "test", slog.New(slog.DiscardHandler)).
+	Nouvelle(base, nil, "", "test", slog.New(slog.DiscardHandler)).
 		ServeHTTP(rec, httptest.NewRequest(methode, chemin, nil))
 	var corps map[string]any
 	if strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
